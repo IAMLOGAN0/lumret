@@ -60,8 +60,8 @@ if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   echo "$tracked" | grep -qE '(^|/)\.env$|(^|/)\.env\.(local|production|staging)$' && bad ".env file is tracked" || ok "no .env tracked"
   secrets=$(git grep -nIE -e '-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----' -e 'AKIA[0-9A-Z]{16}' -e 'sk-[A-Za-z0-9]{20,}' -e 'xox[baprs]-[A-Za-z0-9-]{10,}' -- ':!scripts/verify.sh' 2>/dev/null || true)
   [ -z "$secrets" ] && ok "no secret patterns in tracked files" || bad "possible secrets: $secrets"
-  filled=$(git grep -nIE '^[A-Z0-9_]*(PASSWORD|SECRET|TOKEN|API_KEY)=.+' -- .env.example 2>/dev/null || true)
-  [ -z "$filled" ] && ok ".env.example has no secret values" || bad ".env.example contains values: $filled"
+  filled=$(git grep -nIE '^[A-Z0-9_]*(PASSWORD|SECRET|TOKEN|KEY)[A-Z0-9_]*=.+' -- .env.example '*/.env.example' 2>/dev/null || true)
+  [ -z "$filled" ] && ok "no .env.example contains secret values" || bad ".env.example contains values: $filled"
 else
   note "not a git repository — secret checks on tracked files skipped"
 fi
@@ -73,7 +73,7 @@ if [ -f .forbidden-terms.local ]; then
   while IFS= read -r t; do
     [ -z "$t" ] && continue
     esc=$(printf '%s' "$t" | sed 's/[][\.*^$+?(){}|/]/\\&/g')
-    grep -rIiqE --exclude-dir=.git --exclude=.forbidden-terms.local -- "(^|[^[:alnum:]_])${esc}([^[:alnum:]_]|$)" .
+    grep -rIiqE --exclude-dir=.git --exclude-dir=vendor --exclude-dir=node_modules --exclude-dir=dist --exclude=.forbidden-terms.local -- "(^|[^[:alnum:]_])${esc}([^[:alnum:]_]|$)" .
     rc=$?
     if [ $rc -eq 0 ]; then bad "forbidden term found: '$t'"; hits=1
     elif [ $rc -ne 1 ]; then bad "scan error (grep exit $rc) for term '$t' — scan result not trustworthy"; hits=1
