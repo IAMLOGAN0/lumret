@@ -116,3 +116,12 @@ decisions · open issues. Never edit past entries; correct them with a new entry
 - Image pulls for actionlint/gitleaks first failed with `TLS handshake timeout` (network), succeeded on retry.
 - All job commands run locally → PASS: pint, phpstan, pest (67 passed, 180 assertions), composer audit, frontend check + npm audit, runtime check + npm audit, openapi lint + npm audit, verify.sh, images (api/worker/scheduler user `www-data`, web user `101`).
 - Not verified: the workflow on a GitHub runner (setup-php environment, service containers, caches). Task stays `[~]`; acceptance criterion "CI green" is blocked by BLK-010.
+
+### 01-T9 Developer tooling + README — [~]
+- `scripts/dev.sh` (setup, up, down, smoke, test, check, verify; setup generates `LUMRET_DB_PASSWORD`, `LUMRET_S3_ROOT_PASSWORD`, `LUMRET_APP_KEY` only when empty and refuses to run if `.env` is not git-ignored), README quick start/commands/layout, verify.sh section 8 (22 structure files present; no tracked dependency folders or build output). `bash -n scripts/dev.sh` OK; `dev.sh smoke` against the running stack → `/health/ready` 200, app shell 200, bundle 200; verify.sh PASS; negative test: force-added `backend/public/runtime/.vite/manifest.json` → FAIL, unstaged → PASS.
+- Acceptance run (fresh clone): `docker compose … --profile app down -v` (only LUMRET containers/volumes `lumret_lumret_pgdata`, `lumret_lumret_s3data`; the other project's 2 containers untouched), `git clone --branch phase/01/t9-dev-tooling` into the scratch folder, `bash scripts/dev.sh setup` → generated the 3 secrets, built the PHP image, started infrastructure, then **interrupted by the owner during `composer install`** to hand over. Not completed → acceptance criterion 1 unverified. The partial clone stack was removed again (`down -v`). The owner's machine now has **no LUMRET containers or volumes**; the repo's own `.env` is kept.
+
+## 2026-11-29 · Claude Code session 2 · Handover
+- Owner instruction (quoted): "I want to handover this to another developer now so please push the changes and tell me what another developer will give prompt after clone this repo".
+- During the session a remote `origin` (owner's GitHub repository `lumret`) appeared — not configured by this session; it already held `main` at `ff7755b`. BLK-010 marked partly resolved.
+- Pushed (see DEVELOPER_HANDOVER §5): `main`, `phase/01-technical-foundation`, tag `phase-00-complete`.

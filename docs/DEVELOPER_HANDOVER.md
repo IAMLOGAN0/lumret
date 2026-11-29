@@ -8,40 +8,55 @@ incomplete or unverified, never as done.
 
 ## A. Latest handover report
 
-**Date:** 2026-11-29 · **Developer:** Claude Code session (for the project owner) · **Session goal:** Phase 00 project foundation
+**Date:** 2026-11-29 · **Developer:** Claude Code session 2 (for the project owner) · **Session goal:** close Phase 00, implement Phase 01, hand over to a new developer
 
-1. **Current phase and task** — Phase 00, all tasks 00-T1…00-T8 done; phase **awaiting owner approval**. No Phase 01 work started.
-2. **Completed tasks (verified)**
-   - 00-T1 repository (`git init -b main`), `.gitignore` (excludes `.env`, keys, `.forbidden-terms.local`), `.gitattributes`, `.editorconfig`, `.env.example` (no values).
-   - 00-T2 `infra/docker/compose.yml` (PostgreSQL 16, Redis 7, MinIO, Mailpit; own network `lumret_dev`, volumes `lumret_*`, ports on 127.0.0.1).
-   - 00-T3 documentation system (16 required documents + requirements).
-   - 00-T4 22 phase specifications (00–20 + P12) with 164 tasks/gates.
-   - 00-T5 `docs/requirements/BUSINESS_RULES.md`, `docs/requirements/INTEGRATIONS.md`.
-   - 00-T6 `scripts/verify.sh`, `scripts/handover-snapshot.sh`, `.github/workflows/verify.yml`.
-   - 00-T7 verification run (results in item 6). A defect in the first version of the independence scan was found and fixed in this session: Git Bash `grep -w -F -i` crashed and the crash was counted as "not found"; the scan now uses a regex word boundary, treats any grep exit code other than 0/1 as a failure, and was proven with a negative test.
-   - 00-T8 initial commit (item 5).
-3. **Incomplete / unverified**
-   - Compose configuration **validated** (`docker compose config`), but the services were **never started**: the Docker engine was not running on this machine (BLK-005).
-   - CI workflow **never executed**: no remote repository (BLK-010).
-   - DEC-005 (self-service sign-up not required for launch) awaits owner confirmation.
-4. **Files and modules changed** — all files in the repository are new in this session (see `git show --stat` of the commits in item 5).
-5. **Git** — branch `main`; commits: `095be2f83e107066e3080f2a040f85921d9814c5` "chore: establish LUMRET project foundation and documentation system" (48 files) — latest **verified** commit; this handover update is committed on top of it as a docs-only commit; no tags; no remote; nothing pushed.
-6. **Tests executed and actual results** — `bash scripts/verify.sh` → `RESULT: PASS (0 warning(s))` (sections 1–7 all PASS: 21 required files, 22 phase files with 10 sections each, 1 phase in progress, 220 unique features, no secrets/.env, independence scan 24 terms clean — proven by a negative test, compose configuration valid). No application tests exist (no application code yet).
-7. **Known bugs and blockers** — no known bugs. Blockers BLK-001…BLK-010 in docs/BLOCKERS.md.
-8. **Technical decisions made** — DEC-001…DEC-010 (docs/DECISIONS_LOG.md); DEC-010 (local ports/volume names) taken in this session.
-9. **Environment or setup changes** — new folder for this repository only. An untracked local file `.forbidden-terms.local` (independence scan terms, owner-maintained) exists on this machine and is intentionally not committed; a new developer receives it from the owner or creates their own. No other project or system was touched.
-10. **Exact next recommended task** — After the owner approves Phase 00: start Phase 01 with **01-T1** (scaffold `backend/`, branch `phase/01-technical-foundation` from `main`). Before that, resolve BLK-005 (start Docker) and decide BLK-010 (remote).
+1. **Current phase and task** — Phase **01 Technical foundation `[~]`** on branch `phase/01-technical-foundation`. 7 of 9 tasks `[x]`; **01-T9 `[~]`** (fresh-clone acceptance run not completed) and **01-T7 `[~]`** (CI never observed on GitHub). Phase 00 is `[x]`, approved and tagged.
+2. **Completed tasks (verified, with evidence in EXECUTION_LOG)**
+   - Phase 00 closure: owner approval quoted; annotated tag `phase-00-complete` → `ff7755b`; DEC-005 confirmed.
+   - BLK-005 closed: Docker engine started and the infrastructure smoke-tested (PostgreSQL 16.13, Redis, S3 put/get/delete, Mailpit). MinIO images can no longer be pulled → SeaweedFS 4.55 (DEC-011).
+   - 01-T1 backend: Laravel 13 / PHP 8.4 in containers; Kernel (TenantContext, request id, RFC 9457 problems, JSON logs, health probes, route "public"-marker rule). 27 tests at the time.
+   - 01-T2 Pint, PHPStan **max** (no baseline), Pest architecture rules per module (negative fixtures: 7/7 failed as expected).
+   - 01-T5 OpenAPI 3.1 contract + Redocly lint + contract tests (finding: validator ignores `const` → enums + lint rule).
+   - 01-T3 frontend: React 19 / TS 6 strict, TanStack Router/Query, ICU i18n in 6 languages, generated API client + drift check, app shell, F-008 theme + menu rail; 66 tests; shell **121.3 kB gzip** (budget 250).
+   - 01-T4 public runtime bundle (0.54 kB gzip) + Blade layout with nonce CSP; preview `/r/_shell` (local/testing only).
+   - 01-T6 images api/worker/scheduler/web (non-root) + compose profile `app`; full stack answered through nginx on 127.0.0.1:58080 (`/health/ready` 200, SPA 200).
+   - 01-T8 OpenTelemetry request spans (off by default, no path/query), ErrorReporter hook, log redaction of personal data.
+3. **Incomplete / unverified tasks**
+   - **01-T9 / acceptance criterion 1** — the fresh-clone run (`down -v`, new clone, `bash scripts/dev.sh setup`) was interrupted by the owner during `composer install`. Steps before it worked (secret generation, PHP image, infrastructure). Not verified end to end.
+   - **01-T7 / acceptance criterion 2** — `.github/workflows/ci.yml` (9 blocking jobs) is valid (actionlint) and every job's commands pass locally, but no GitHub Actions run has been checked yet. Pushing in this handover triggers the first run.
+   - F-008 stays `[~]`: per-user persistence belongs to Phase 03; the legacy/new design switch needs an owner decision (BLK-011).
+   - Translations cs/sk/de/hu/pl are developer drafts; a native-speaker review is needed before release.
+4. **Files and modules changed** — new: `backend/`, `frontend/`, `runtime/`, `api/`, `infra/docker/php/`, `infra/docker/nginx/`, `infra/docker/postgres/init/`, `.dockerignore`, `.github/workflows/ci.yml` (replaces `verify.yml`), `scripts/dev.sh`, `scripts/php.sh`. Changed: `infra/docker/compose.yml`, `.env.example`, `.gitignore`, `scripts/verify.sh` (secret regex fix, dependency folders excluded from the scan, app-profile validation, structure section), `README.md`, docs. Full list: `git diff --stat main...phase/01-technical-foundation`.
+5. **Git** — work branch `phase/01-technical-foundation` (9 task branches `phase/01/t<n>-*` merged with `--no-ff`; T5, T8 were done before T3, T7 because of dependencies). Latest verified code commit: `6931ddb` (01-T9 tooling); this handover is the docs commit on top of merge `96d33b0`. `main` = `b925a16` (Phase 00 approval docs). Tag `phase-00-complete` → `ff7755b`. **Pushed to `origin`:** `main`, `phase/01-technical-foundation`, tag `phase-00-complete` (task branches not pushed; their history is in the phase branch). Phase 01 is **not** merged into `main` (needs both open criteria + owner approval).
+6. **Tests executed and actual results** (last runs in this session)
+   - `bash scripts/php.sh composer check` → Pint PASS 60 files · PHPStan `[OK] No errors` · **Pest 67 passed (180 assertions)** · `composer audit` no advisories.
+   - `cd frontend && npm run check` → drift PASS · ESLint 0 · tsc 0 · **Vitest 66 passed** · build OK · 121.3 kB ≤ 250 kB; `npm audit --audit-level=high` 0.
+   - `cd runtime && npm run check` → **11 passed**, 0.54 kB ≤ 30 kB; audit 0. `cd api && npm run lint` → valid; audit 0.
+   - actionlint → exit 0; gitleaks history (11 commits) → no leaks; images build, all non-root.
+   - `bash scripts/verify.sh` → `RESULT: PASS (0 warning(s))` (on the owner's machine; without `.forbidden-terms.local` it prints 1 warning).
+7. **Known bugs and blockers** — no known bugs. Blockers: BLK-001…004, 006…009 (later phases), **BLK-010 partly resolved** (remote exists, push authorized; CI result pending), **BLK-011** (design switch decision). Operational notes: Docker Hub/ghcr pulls on this machine hit intermittent TLS timeouts (retry fixes); the first `npm ci` inside an image build once failed transiently.
+8. **Technical decisions made** — DEC-005 confirmed by owner; DEC-011 (SeaweedFS instead of MinIO, pinned images); DEC-012 (worker uses `queue:work` until Horizon gets an authenticated platform-admin dashboard). Smaller choices are recorded in EXECUTION_LOG per task (TypeScript 6.0.3 because typescript-eslint supports `<6.1`; `axe-core` direct instead of unmaintained `vitest-axe`; health endpoints implemented in 01-T1).
+9. **Environment or setup changes** — owner's machine: Docker Desktop started; LUMRET containers and volumes are **currently removed** (clean state after the interrupted clone test); the repository's local `.env` (git-ignored) holds generated dev secrets incl. `LUMRET_APP_KEY` — run `bash scripts/dev.sh setup` to recreate the stack. Images built locally: `lumret-php:dev`, `lumret-{api,worker,scheduler,web}:local|ci`. `.forbidden-terms.local` (independence-scan terms) is not in Git; the new developer gets it from the owner through a private channel. No other project, container or system was touched.
+10. **Exact next recommended task**
+    1. Verify acceptance criterion 1 (finish 01-T9): on a machine with no LUMRET volumes, fresh clone → `bash scripts/dev.sh setup` → expect `OK — open http://127.0.0.1:58080`; open the URL and confirm the shell renders; record the result.
+    2. Check the first GitHub Actions run of `ci.yml` on `phase/01-technical-foundation`; fix runner-specific failures without weakening any gate; record the result (finish 01-T7).
+    3. When all four acceptance criteria pass: update docs, then ask the owner: *"Phase 01 is complete. All required acceptance criteria have passed. Do you approve proceeding to Phase 02?"* Merge into `main` and tag `phase-01-complete` only after approval.
+    Do not start Phase 02 or any business feature.
 11. **Commands to verify the current project**
     ```bash
-    git status && git branch --show-current && git log --oneline -10
+    git fetch && git checkout phase/01-technical-foundation
+    git status && git log --oneline -15
     bash scripts/verify.sh
+    bash scripts/dev.sh setup     # first time: .env, images, dependencies, stack, migrations, smoke test
+    bash scripts/dev.sh check     # every local CI gate
+    bash scripts/dev.sh smoke     # stack is up: /health/ready 200 + app shell
     bash scripts/handover-snapshot.sh
-    # optional, Docker running:
-    LUMRET_DB_PASSWORD=x LUMRET_S3_ROOT_PASSWORD=x docker compose -f infra/docker/compose.yml config --quiet && echo ok
     ```
 
-### Discrepancies found at session start
-None (new repository).
+### Discrepancies found at session start (session 2)
+- The owner reported Docker Desktop as running; the engine was not reachable (WSL distro stopped). Started by the session; BLK-005 then closed with evidence.
+- The owner's message contained the unfilled template text for the remote URL → treated as "stay local". Later in the session a remote `origin` appeared (configured outside this session) and the owner authorized the push.
+- The Git status snapshot given to the session showed no commits; the actual repository had `095be2f` and `ff7755b`, matching this file. No conflict with the code.
 
 ---
 

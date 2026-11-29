@@ -68,9 +68,10 @@ Status: `[ ]` not started · `[~]` in progress · `[x]` completed (verified) · 
   - Files: `backend/app/Kernel/Observability/*` (OTel tracer provider, HTTP span middleware, OTLP exporter configured by env, disabled by default), `ErrorReporter` interface + log/null implementations wired into the exception handler, Monolog redaction processor (e-mail, phone, IBAN-like, bearer tokens, `password`/`token`/`secret` keys).
   - Tests: redaction unit tests (each pattern, nested context); span created per request with `http.route`, `request_id`, no query string/PII; reported exceptions reach `ErrorReporter` once; exporter off → no network.
   - Evidence (2026-11-29): `composer check` → Pint PASS 60 files, PHPStan max OK, Pest 67 passed (180 assertions) incl. 14 redaction + 8 observability tests. Negative: redaction processor removed from the json channel → end-to-end test fails; restored → passes. OpenTelemetry api 1.13 / sdk 1.18 / exporter-otlp 1.6.
-- [ ] 01-T9 Developer tooling: make/scripts targets for setup, test, verify; README quick start updated
+- [~] 01-T9 Developer tooling: make/scripts targets for setup, test, verify; README quick start updated
   - Files: `scripts/dev.sh` (`setup`, `up`, `down`, `test`, `check`, `verify`; `make` is not available on the Windows host), README quick start, `scripts/verify.sh` extended to check the new structure.
   - Tests: fresh clone into a temp folder → `scripts/dev.sh setup` → app shell loads, `/health/ready` 200 (acceptance criterion 1); `scripts/dev.sh check` runs every gate.
+  - Evidence (2026-11-29): `scripts/dev.sh` (setup, up, down, smoke, test, check, verify), README quick start, verify.sh section 8 (22 structure files; no tracked dependency/build output — negative test: force-added runtime manifest → FAIL). `dev.sh smoke` against the running stack → `/health/ready` 200, app shell + bundle 200. **Open:** the fresh-clone run (clean volumes, new clone, `dev.sh setup`) was started and interrupted by the owner during `composer install` for the handover — not completed, so acceptance criterion 1 is unverified.
 
 Each task, when started, gets: tests · files · feature IDs · evidence (EXECUTION_LOG entry).
 
@@ -80,8 +81,8 @@ Running skeleton locally and in CI; health endpoints; documented setup.
 ## 7. Acceptance criteria
 - [ ] Fresh clone → documented setup → app shell loads and `/health/ready` returns 200
 - [ ] CI green with all gates blocking
-- [ ] Static analysis at max level with zero errors
-- [ ] App shell bundle < 250 kB gzip
+- [x] Static analysis at max level with zero errors (PHPStan max, no baseline — 01-T2…T8)
+- [x] App shell bundle < 250 kB gzip (121.3 kB — 01-T3)
 
 ## 8. Testing requirements
 Unit tests for domain rules; integration tests against PostgreSQL + Redis; contract tests for every new endpoint against the OpenAPI spec; cross-tenant and capability-bypass tests for every new route; full regression suite green; no skipped or weakened tests.
