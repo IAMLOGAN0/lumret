@@ -95,7 +95,23 @@ else
   skip "docker compose not available — compose validation not executed"
 fi
 
-echo "8. Git state (informational)"
+echo "8. Application structure (Phase 01+)"
+structure="backend/artisan backend/composer.json backend/composer.lock backend/phpstan.neon backend/pint.json backend/phpunit.xml
+backend/app/Kernel/KernelServiceProvider.php backend/tests/Arch/ArchTest.php frontend/package.json frontend/package-lock.json
+frontend/src/api/generated/schema.ts runtime/package.json runtime/package-lock.json api/openapi/lumret-v1.yaml api/redocly.yaml
+api/package-lock.json .github/workflows/ci.yml infra/docker/php/Dockerfile infra/docker/nginx/Dockerfile .dockerignore
+scripts/dev.sh scripts/php.sh"
+smissing=0
+for f in $structure; do
+  [ -s "$f" ] || { bad "missing or empty: $f"; smissing=1; }
+done
+[ $smissing -eq 0 ] && ok "all $(echo $structure | wc -w) application structure files present"
+if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  generated=$(git ls-files | grep -E '(^|/)(node_modules|vendor)/|^frontend/dist/|^backend/public/runtime/|^backend/storage/(logs|framework)/|\.phpunit\.result\.cache$' | grep -vE '\.gitignore$|\.gitkeep$' || true)
+  [ -z "$generated" ] && ok "no dependency folders or build output tracked" || bad "generated files tracked: $(echo "$generated" | head -5)"
+fi
+
+echo "9. Git state (informational)"
 if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   printf '  branch: %s\n' "$(git branch --show-current)"
   printf '  latest commit: %s\n' "$(git log -1 --format='%h %s' 2>/dev/null || echo 'none')"
