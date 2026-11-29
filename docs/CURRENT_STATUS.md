@@ -21,7 +21,7 @@ _Last updated: 2026-11-29 · by: Claude Code session 2 (Phase 00 closure, Phase 
 | 01-T2 Static analysis, Pint, arch tests | [x] |
 | 01-T3 Frontend scaffold + F-008 | [ ] |
 | 01-T4 Runtime scaffold | [ ] |
-| 01-T5 OpenAPI skeleton + contract tests | [ ] |
+| 01-T5 OpenAPI skeleton + contract tests | [x] (drift check with 01-T3) |
 | 01-T6 Docker images + compose app profile | [ ] |
 | 01-T7 CI pipeline | [ ] |
 | 01-T8 Observability baseline | [ ] |

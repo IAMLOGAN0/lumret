@@ -1,0 +1,12 @@
+{
+  "name": "@lumret/api-contract",
+  "private": true,
+  "description": "LUMRET OpenAPI contract tooling (lint).",
+  "license": "UNLICENSED",
+  "scripts": {
+    "lint": "redocly lint --config redocly.yaml --format stylish"
+  },
+  "devDependencies": {
+    "@redocly/cli": "2.84.0"
+  }
+}
