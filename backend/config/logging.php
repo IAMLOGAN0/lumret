@@ -112,7 +112,8 @@ return [
             'handler_with' => [
                 'stream' => env('LOG_JSON_STREAM', 'php://stderr'),
             ],
-            'processors' => [PsrLogMessageProcessor::class],
+            // Monolog runs processors last-in-first-out: context is redacted before placeholders are interpolated.
+            'processors' => [PsrLogMessageProcessor::class, App\Kernel\Logging\RedactPersonalData::class],
             'tap' => [App\Kernel\Logging\UseJsonLines::class],
         ],
 
@@ -124,7 +125,7 @@ return [
                 'stream' => 'php://stderr',
             ],
             'formatter' => env('LOG_STDERR_FORMATTER'),
-            'processors' => [PsrLogMessageProcessor::class],
+            'processors' => [PsrLogMessageProcessor::class, App\Kernel\Logging\RedactPersonalData::class],
         ],
 
         'syslog' => [

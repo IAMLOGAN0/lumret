@@ -63,9 +63,10 @@ Status: `[ ]` not started · `[~]` in progress · `[x]` completed (verified) · 
 - [ ] 01-T7 CI pipeline: all gates blocking; secret scanning; dependency audit; container build
   - Files: `.github/workflows/ci.yml` (jobs: repo-verify, backend [pint, phpstan, pest with PostgreSQL 16 + Redis 7 services], frontend [eslint, tsc, vitest, build, bundle size], runtime, openapi [lint, drift], secret-scan [gitleaks], dependency-audit [`composer audit`, `npm audit --audit-level=high`], images [docker build]); existing `verify.yml` folded in.
   - Tests: every job's command executed locally and green (recorded); workflow syntax validated (`actionlint`). **CI run on GitHub blocked by BLK-010.**
-- [ ] 01-T8 Observability baseline: OpenTelemetry, error tracking hook, log redaction of personal data
+- [x] 01-T8 Observability baseline: OpenTelemetry, error tracking hook, log redaction of personal data
   - Files: `backend/app/Kernel/Observability/*` (OTel tracer provider, HTTP span middleware, OTLP exporter configured by env, disabled by default), `ErrorReporter` interface + log/null implementations wired into the exception handler, Monolog redaction processor (e-mail, phone, IBAN-like, bearer tokens, `password`/`token`/`secret` keys).
   - Tests: redaction unit tests (each pattern, nested context); span created per request with `http.route`, `request_id`, no query string/PII; reported exceptions reach `ErrorReporter` once; exporter off → no network.
+  - Evidence (2026-11-29): `composer check` → Pint PASS 60 files, PHPStan max OK, Pest 67 passed (180 assertions) incl. 14 redaction + 8 observability tests. Negative: redaction processor removed from the json channel → end-to-end test fails; restored → passes. OpenTelemetry api 1.13 / sdk 1.18 / exporter-otlp 1.6.
 - [ ] 01-T9 Developer tooling: make/scripts targets for setup, test, verify; README quick start updated
   - Files: `scripts/dev.sh` (`setup`, `up`, `down`, `test`, `check`, `verify`; `make` is not available on the Windows host), README quick start, `scripts/verify.sh` extended to check the new structure.
   - Tests: fresh clone into a temp folder → `scripts/dev.sh setup` → app shell loads, `/health/ready` 200 (acceptance criterion 1); `scripts/dev.sh check` runs every gate.
