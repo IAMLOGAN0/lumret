@@ -48,9 +48,10 @@ Status: `[ ]` not started · `[~]` in progress · `[x]` completed (verified) · 
   - Tests: theme default/persist/invalid fallback/system change; rail toggle persists + `aria-expanded`; all 6 locale files have identical key sets and valid ICU; primitives (Loading/Empty/Error with retry) render and are accessible (axe: 0 violations); shell renders and health status query uses the generated client; `tsc --noEmit`, ESLint 0 errors; bundle size < 250 kB gzip.
   - Feature IDs: F-008.
   - Evidence (2026-11-29): `npm run check` → API drift PASS, ESLint 0, `tsc -b` 0, Vitest 66 passed (5 files), build OK, app shell 121.3 kB gzip (budget 250 kB) PASS. Negative tests: tampered generated client → drift FAIL; hand-written `fetch` → lint error; budget 100 kB → FAIL; low-contrast token → 2 contrast failures. F-008 `[~]`: theme + rail done; per-user persistence Phase 03; design switch BLK-011.
-- [ ] 01-T4 Scaffold `runtime/` (server-rendered page + small TS bundle) for public surfaces
+- [x] 01-T4 Scaffold `runtime/` (server-rendered page + small TS bundle) for public surfaces
   - Files: `runtime/**` (Vite library build, TS strict, Vitest), `backend/resources/views/runtime/layout.blade.php` (CSP nonce, manifest-based asset tags, `lang`), a non-production preview route `/r/_shell` (local/testing only, marked public).
   - Tests: runtime unit tests (progressive enhancement boots without errors; no-JS page still usable); backend feature test: preview page 200 with CSP header and nonce on script, 404 in production env; bundle < 30 kB gzip.
+  - Evidence (2026-11-29): `runtime: npm run check` → ESLint 0, tsc 0, Vitest 11 passed, bundle 0.54 kB gzip (budget 30 kB) PASS; backend `composer check` → Pint PASS 52 files, PHPStan max OK, Pest 44 passed (126 assertions) incl. 6 runtime-shell tests.
 - [x] 01-T5 OpenAPI skeleton `api/openapi/lumret-v1.yaml` with health endpoints and lint
   - Files: `api/openapi/lumret-v1.yaml` (OpenAPI 3.1: `/health/live`, `/health/ready`, `Problem` schema), `api/redocly.yaml`, `backend/tests/Contract/*`, frontend generation script (`openapi-typescript`) + drift check.
   - Tests: spec lint 0 errors; contract tests validate live/ready (200 and 503) responses against the spec; generated client is up to date (drift check fails on change).

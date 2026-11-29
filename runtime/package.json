@@ -1,0 +1,29 @@
+{
+  "name": "@lumret/runtime",
+  "private": true,
+  "description": "LUMRET public runtime bundle: progressive enhancement for server-rendered public pages (surveys, widget loader, terminal).",
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . --max-warnings 0",
+    "test": "vitest run",
+    "size": "node scripts/check-bundle-size.mjs",
+    "check": "npm run lint && npm run typecheck && npm run test && npm run build && npm run size"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "22.20.7",
+    "eslint": "10.16.0",
+    "globals": "17.14.0",
+    "jsdom": "31.0.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0",
+    "vite": "8.4.0",
+    "vitest": "5.1.2"
+  }
+}
