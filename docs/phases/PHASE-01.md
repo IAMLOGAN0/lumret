@@ -50,9 +50,10 @@ Status: `[ ]` not started · `[~]` in progress · `[x]` completed (verified) · 
 - [ ] 01-T4 Scaffold `runtime/` (server-rendered page + small TS bundle) for public surfaces
   - Files: `runtime/**` (Vite library build, TS strict, Vitest), `backend/resources/views/runtime/layout.blade.php` (CSP nonce, manifest-based asset tags, `lang`), a non-production preview route `/r/_shell` (local/testing only, marked public).
   - Tests: runtime unit tests (progressive enhancement boots without errors; no-JS page still usable); backend feature test: preview page 200 with CSP header and nonce on script, 404 in production env; bundle < 30 kB gzip.
-- [ ] 01-T5 OpenAPI skeleton `api/openapi/lumret-v1.yaml` with health endpoints and lint
+- [x] 01-T5 OpenAPI skeleton `api/openapi/lumret-v1.yaml` with health endpoints and lint
   - Files: `api/openapi/lumret-v1.yaml` (OpenAPI 3.1: `/health/live`, `/health/ready`, `Problem` schema), `api/redocly.yaml`, `backend/tests/Contract/*`, frontend generation script (`openapi-typescript`) + drift check.
   - Tests: spec lint 0 errors; contract tests validate live/ready (200 and 503) responses against the spec; generated client is up to date (drift check fails on change).
+  - Evidence (2026-11-29, executed before 01-T3 because the generated client depends on the spec): `npm run lint` (Redocly 2.84.0, recommended-strict) → valid; `composer check` → 38 passed (101 assertions) incl. 5 contract tests (osteel/openapi-httpfoundation-testing 0.15). The generated-client drift check is delivered with 01-T3.
 - [ ] 01-T6 Docker images for api/worker/scheduler/runtime; extend `infra/docker/compose.yml`; `.env.example` complete and documented
   - Files: `infra/docker/php/Dockerfile` targets `base`, `dev`, `api` (php-fpm), `worker` (Horizon), `scheduler` (`schedule:work`); `infra/docker/nginx/{Dockerfile,default.conf}` (api reverse proxy + SPA + runtime static); compose profile `app` (api, nginx, worker, scheduler) with healthchecks; `.env.example` with every variable commented, no values for secrets.
   - Tests: all images build; `docker compose --profile app up` → `/health/ready` 200 via nginx; worker and scheduler stay running; containers run as non-root; image sizes recorded.

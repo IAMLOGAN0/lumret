@@ -24,6 +24,8 @@ tty_flag=""; [ -t 0 ] && [ -t 1 ] && tty_flag="-it"
 MSYS_NO_PATHCONV=1 exec docker run --rm $tty_flag \
   --network lumret_dev \
   -v "$root/backend:/app" \
+  -v "$root/api:/api:ro" \
+  -e LUMRET_OPENAPI_SPEC=/api/openapi/lumret-v1.yaml \
   -e DB_HOST=postgres -e DB_PORT=5432 \
   -e DB_USERNAME="${LUMRET_DB_USER:-lumret_owner}" -e DB_PASSWORD="${LUMRET_DB_PASSWORD}" \
   -e REDIS_HOST=redis -e REDIS_PORT=6379 \
