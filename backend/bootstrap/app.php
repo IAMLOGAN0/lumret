@@ -5,11 +5,14 @@ declare(strict_types=1);
 use App\Kernel\Errors\ProblemRenderer;
 use App\Kernel\Http\Middleware\AssignRequestId;
 use App\Kernel\Http\Middleware\MarkPublic;
+use App\Kernel\Observability\ErrorReporter;
+use App\Kernel\Observability\TraceRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use OpenTelemetry\API\Trace\Span;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -21,10 +24,17 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(static function (Middleware $middleware): void {
-        $middleware->prepend(AssignRequestId::class);
+        // Order: request id first, then the request span (which records the id).
+        $middleware->prepend([AssignRequestId::class, TraceRequests::class]);
         $middleware->alias([MarkPublic::ALIAS => MarkPublic::class]);
     })
     ->withExceptions(static function (Exceptions $exceptions): void {
+        // Laravel's own logging stays on (JSON, redacted); these hooks add error tracking and span events.
+        $exceptions->report(static function (Throwable $e): void {
+            app(ErrorReporter::class)->report($e);
+            Span::getCurrent()->recordException($e);
+        });
+
         $exceptions->render(static function (Throwable $e, Request $request) {
             $renderer = app(ProblemRenderer::class);
 

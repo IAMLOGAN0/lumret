@@ -6,7 +6,7 @@ _Last updated: 2026-11-29 · by: Claude Code session 2 (Phase 00 closure, Phase 
 |---|---|
 | Current phase | **01 — Technical foundation** (`[~]`) |
 | Previous phase | 00 — `[x]` APPROVED by owner 2026-11-29, tag `phase-00-complete` → `ff7755b` |
-| Current task | 01-T8 observability baseline |
+| Current task | 01-T7 CI pipeline |
 | Application code | being scaffolded in Phase 01 |
 | Branch | `phase/01-technical-foundation` (from `main` @ `b925a16`) |
 | Latest verified commit | see DEVELOPER_HANDOVER.md §5 |
@@ -24,5 +24,5 @@ _Last updated: 2026-11-29 · by: Claude Code session 2 (Phase 00 closure, Phase 
 | 01-T5 OpenAPI skeleton + contract tests | [x] (drift check with 01-T3) |
 | 01-T6 Docker images + compose app profile | [x] |
 | 01-T7 CI pipeline | [ ] |
-| 01-T8 Observability baseline | [ ] |
+| 01-T8 Observability baseline | [x] |
 | 01-T9 Developer tooling + README | [ ] |
