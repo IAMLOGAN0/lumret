@@ -23,3 +23,7 @@ decisions · open issues. Never edit past entries; correct them with a new entry
 **Decisions**: DEC-001…DEC-009 recorded from owner instructions; DEC-010 taken (local ports, names).
 
 **Open**: owner approval of Phase 00; BLK-001…BLK-010.
+
+- Commit `095be2f` on `main` (48 files). A Git-for-Windows crash dump (`grep.exe.stackdump`) produced by the failed scan was unstaged and deleted before committing; `*.stackdump` added to `.gitignore`.
+- Final `bash scripts/verify.sh` → `RESULT: PASS (0 warning(s))`.
+- Phase 00 tasks 00-T1…00-T8 marked `[x]`; phase remains `[~]` awaiting owner approval. Not pushed (no remote).

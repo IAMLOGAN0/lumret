@@ -25,8 +25,8 @@ incomplete or unverified, never as done.
    - CI workflow **never executed**: no remote repository (BLK-010).
    - DEC-005 (self-service sign-up not required for launch) awaits owner confirmation.
 4. **Files and modules changed** — all files in the repository are new in this session (see `git show --stat` of the commits in item 5).
-5. **Git** — branch `main`; commits: `RECORDED-AFTER-COMMIT`; no tags; no remote; nothing pushed.
-6. **Tests executed and actual results** — `bash scripts/verify.sh` → `RECORDED-AFTER-RUN`. No application tests exist (no application code yet).
+5. **Git** — branch `main`; commits: `095be2f83e107066e3080f2a040f85921d9814c5` "chore: establish LUMRET project foundation and documentation system" (48 files) — latest **verified** commit; this handover update is committed on top of it as a docs-only commit; no tags; no remote; nothing pushed.
+6. **Tests executed and actual results** — `bash scripts/verify.sh` → `RESULT: PASS (0 warning(s))` (sections 1–7 all PASS: 21 required files, 22 phase files with 10 sections each, 1 phase in progress, 220 unique features, no secrets/.env, independence scan 24 terms clean — proven by a negative test, compose configuration valid). No application tests exist (no application code yet).
 7. **Known bugs and blockers** — no known bugs. Blockers BLK-001…BLK-010 in docs/BLOCKERS.md.
 8. **Technical decisions made** — DEC-001…DEC-010 (docs/DECISIONS_LOG.md); DEC-010 (local ports/volume names) taken in this session.
 9. **Environment or setup changes** — new folder for this repository only. An untracked local file `.forbidden-terms.local` (independence scan terms, owner-maintained) exists on this machine and is intentionally not committed; a new developer receives it from the owner or creates their own. No other project or system was touched.
