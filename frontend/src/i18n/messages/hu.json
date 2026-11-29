@@ -1,0 +1,22 @@
+{
+  "app.name": "LUMRET",
+  "shell.skipToContent": "Ugrás a fő tartalomra",
+  "shell.nav.label": "Fő navigáció",
+  "shell.nav.home": "Áttekintés",
+  "shell.rail.collapse": "Menü összecsukása",
+  "shell.rail.expand": "Menü kibontása",
+  "shell.theme.label": "Téma",
+  "shell.theme.system": "Rendszer",
+  "shell.theme.light": "Világos",
+  "shell.theme.dark": "Sötét",
+  "state.loading": "Betöltés…",
+  "state.empty.title": "Itt még nincs semmi",
+  "state.error.title": "Hiba történt",
+  "state.error.retry": "Újrapróbálás",
+  "home.title": "Áttekintés",
+  "home.description": "A LUMRET munkaterület előkészítés alatt áll. A funkciók megjelenésük után itt lesznek elérhetők.",
+  "health.title": "Szolgáltatás állapota",
+  "health.ok": "Minden rendszer működik.",
+  "health.failing": "{count, plural, one {# szolgáltatás} other {# szolgáltatás}} jelenleg nem érhető el.",
+  "health.notAvailable": "Az állapot nem érhető el."
+}

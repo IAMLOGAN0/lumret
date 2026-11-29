@@ -34,7 +34,7 @@ intended behaviour, not the defect; *External app* means its requirements still 
 
 | Status | ID | Feature | Reference status | Decision |
 |---|---|---|---|---|
-| [ ] | F-008 | UI preferences: light/dark theme, collapsible menu rail (reference also had a legacy/new design switch) | Obsolete/duplicate in reference — preserved | Preserve (owner approval needed to remove) |
+| [~] | F-008 | UI preferences: light/dark theme, collapsible menu rail (reference also had a legacy/new design switch) | Obsolete/duplicate in reference — preserved | Preserve (owner approval needed to remove) · 2026-11-29: theme + rail done and tested in 01-T3 (per browser); per-user persistence Phase 03; design switch → BLK-011 |
 
 ## Phase 03 — Identity
 
