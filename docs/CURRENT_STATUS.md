@@ -6,7 +6,7 @@ _Last updated: 2026-11-29 · by: Claude Code session 2 (Phase 00 closure, Phase 
 |---|---|
 | Current phase | **01 — Technical foundation** (`[~]`) |
 | Previous phase | 00 — `[x]` APPROVED by owner 2026-11-29, tag `phase-00-complete` → `ff7755b` |
-| Current task | 01-T3 frontend scaffold + F-008 |
+| Current task | 01-T4 runtime scaffold |
 | Application code | being scaffolded in Phase 01 |
 | Branch | `phase/01-technical-foundation` (from `main` @ `b925a16`) |
 | Latest verified commit | see DEVELOPER_HANDOVER.md §5 |
@@ -19,7 +19,7 @@ _Last updated: 2026-11-29 · by: Claude Code session 2 (Phase 00 closure, Phase 
 |---|---|
 | 01-T1 Backend scaffold + Kernel | [x] |
 | 01-T2 Static analysis, Pint, arch tests | [x] |
-| 01-T3 Frontend scaffold + F-008 | [ ] |
+| 01-T3 Frontend scaffold + F-008 | [x] (F-008 `[~]`, BLK-011) |
 | 01-T4 Runtime scaffold | [ ] |
 | 01-T5 OpenAPI skeleton + contract tests | [x] (drift check with 01-T3) |
 | 01-T6 Docker images + compose app profile | [ ] |

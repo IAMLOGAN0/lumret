@@ -1,0 +1,22 @@
+{
+  "app.name": "LUMRET",
+  "shell.skipToContent": "Prejsť na hlavný obsah",
+  "shell.nav.label": "Hlavná navigácia",
+  "shell.nav.home": "Prehľad",
+  "shell.rail.collapse": "Zbaliť menu",
+  "shell.rail.expand": "Rozbaliť menu",
+  "shell.theme.label": "Motív",
+  "shell.theme.system": "Podľa systému",
+  "shell.theme.light": "Svetlý",
+  "shell.theme.dark": "Tmavý",
+  "state.loading": "Načítava sa…",
+  "state.empty.title": "Zatiaľ tu nič nie je",
+  "state.error.title": "Niečo sa pokazilo",
+  "state.error.retry": "Skúsiť znova",
+  "home.title": "Prehľad",
+  "home.description": "Pracovný priestor LUMRET sa pripravuje. Funkcie sa tu objavia postupne, ako budú vydávané.",
+  "health.title": "Stav služby",
+  "health.ok": "Všetky systémy fungujú.",
+  "health.failing": "{count, plural, one {# služba je momentálne nedostupná.} few {# služby sú momentálne nedostupné.} many {# služby je momentálne nedostupných.} other {# služieb je momentálne nedostupných.}}",
+  "health.notAvailable": "Stav nie je k dispozícii."
+}
