@@ -6,6 +6,7 @@ namespace App\Kernel;
 
 use App\Kernel\Errors\ProblemRenderer;
 use App\Kernel\Health\Checks\DatabaseCheck;
+use App\Kernel\Health\Checks\ReadinessCheck;
 use App\Kernel\Health\Checks\RedisCheck;
 use App\Kernel\Health\HealthController;
 use App\Kernel\Tenancy\TenantContext;
@@ -32,9 +33,11 @@ final class KernelServiceProvider extends ServiceProvider
 
         $this->app->tag([DatabaseCheck::class, RedisCheck::class], self::READINESS_TAG);
 
-        $this->app->bind(HealthController::class, static fn (Application $app): HealthController => new HealthController(
-            $app->tagged(self::READINESS_TAG),
-            $app->make(LoggerInterface::class),
-        ));
+        $this->app->bind(HealthController::class, static function (Application $app): HealthController {
+            /** @var iterable<ReadinessCheck> $checks only ReadinessCheck classes are tagged above */
+            $checks = $app->tagged(self::READINESS_TAG);
+
+            return new HealthController($checks, $app->make(LoggerInterface::class));
+        });
     }
 }

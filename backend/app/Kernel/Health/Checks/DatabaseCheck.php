@@ -20,7 +20,7 @@ final readonly class DatabaseCheck implements ReadinessCheck
     {
         $value = $this->db->connection()->scalar('select 1');
 
-        if ((int) $value !== 1) {
+        if ($value !== 1 && $value !== '1') {
             throw new RuntimeException('Unexpected database probe result.');
         }
     }
