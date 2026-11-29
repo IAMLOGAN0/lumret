@@ -43,3 +43,6 @@ Thumbs.db
 
 # Crash dumps (e.g. Git for Windows tools)
 *.stackdump
+
+# --- Generated public runtime bundle (runtime/ build output) ---
+/backend/public/runtime/

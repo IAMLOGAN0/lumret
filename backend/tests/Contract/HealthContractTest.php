@@ -50,7 +50,7 @@ final class HealthContractTest extends ContractTestCase
     }
 
     #[Test]
-    public function every_registered_route_is_described_in_the_contract(): void
+    public function every_machine_route_is_described_in_the_contract(): void
     {
         /** @var array{paths: array<string, array<string, mixed>>} $spec */
         $spec = Yaml::parseFile(self::specPath());
@@ -58,6 +58,10 @@ final class HealthContractTest extends ContractTestCase
         $missing = [];
         foreach ($this->app->make(Router::class)->getRoutes()->getRoutes() as $route) {
             $path = '/'.ltrim($route->uri(), '/');
+            // Server-rendered HTML pages (e.g. /r/...) are not part of the API contract.
+            if (preg_match('#^/(api|health|public|import|webhooks)(/|$)#', $path) !== 1) {
+                continue;
+            }
             foreach ($route->methods() as $method) {
                 if ($method === 'HEAD') {
                     continue;

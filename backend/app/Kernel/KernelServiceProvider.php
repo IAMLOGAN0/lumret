@@ -9,6 +9,7 @@ use App\Kernel\Health\Checks\DatabaseCheck;
 use App\Kernel\Health\Checks\ReadinessCheck;
 use App\Kernel\Health\Checks\RedisCheck;
 use App\Kernel\Health\HealthController;
+use App\Kernel\Runtime\RuntimeAssets;
 use App\Kernel\Tenancy\TenantContext;
 use Illuminate\Contracts\Config\Repository as Config;
 use Illuminate\Contracts\Foundation\Application;
@@ -29,6 +30,18 @@ final class KernelServiceProvider extends ServiceProvider
             $config = $app->make(Config::class);
 
             return new ProblemRenderer((bool) $config->get('app.debug', false));
+        });
+
+        $this->app->singleton(RuntimeAssets::class, static function (Application $app): RuntimeAssets {
+            /** @var Config $config */
+            $config = $app->make(Config::class);
+
+            return new RuntimeAssets(
+                $config->string('lumret.runtime.manifest'),
+                $config->string('lumret.runtime.entry'),
+                $config->string('lumret.runtime.base_url'),
+                $app->make(LoggerInterface::class),
+            );
         });
 
         $this->app->tag([DatabaseCheck::class, RedisCheck::class], self::READINESS_TAG);
