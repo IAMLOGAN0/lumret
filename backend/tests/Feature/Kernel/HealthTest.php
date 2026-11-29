@@ -57,7 +57,7 @@ final class HealthTest extends TestCase
 
     private function breakDatabase(): void
     {
-        $connection = (string) config('database.default');
+        $connection = config()->string('database.default');
         config(["database.connections.{$connection}.port" => 1]);
         DB::purge($connection);
     }

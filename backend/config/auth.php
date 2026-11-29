@@ -2,8 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Models\User;
-
 return [
 
     /*
@@ -64,9 +62,10 @@ return [
     */
 
     'providers' => [
+        // Identity (users, memberships) is built in Phase 03; until then no user model exists.
         'users' => [
-            'driver' => 'eloquent',
-            'model' => env('AUTH_MODEL', User::class),
+            'driver' => 'database',
+            'table' => 'users',
         ],
 
         // 'users' => [

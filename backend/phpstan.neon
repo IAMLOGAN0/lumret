@@ -1,0 +1,21 @@
+# Static analysis at the maximum level. No baseline: new code must be clean (docs/DEVELOPMENT_RULES.md §3).
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    level: max
+    paths:
+        - app
+        - bootstrap/app.php
+        - bootstrap/providers.php
+        - config
+        - database
+        - routes
+        - tests
+    excludePaths:
+        # Pest's architecture DSL (arch()->expect()->not->toUse()) is built on magic calls PHPStan cannot type.
+        # The file is declarative and is itself executed by the test suite on every run.
+        - tests/Arch/ArchTest.php
+    tmpDir: storage/framework/cache/phpstan
+    treatPhpDocTypesAsCertain: false
+    reportUnmatchedIgnoredErrors: true
