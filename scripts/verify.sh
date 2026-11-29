@@ -86,8 +86,8 @@ fi
 
 echo "7. Infrastructure configuration"
 if command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then
-  if LUMRET_DB_PASSWORD=verify LUMRET_S3_ROOT_PASSWORD=verify docker compose -f infra/docker/compose.yml config --quiet 2>/tmp/lumret-compose.err; then
-    ok "compose file valid"
+  if LUMRET_DB_PASSWORD=verify LUMRET_S3_ROOT_PASSWORD=verify docker compose -f infra/docker/compose.yml --profile app config --quiet 2>/tmp/lumret-compose.err; then
+    ok "compose file valid (infrastructure + app profile)"
   else
     bad "compose file invalid: $(head -3 /tmp/lumret-compose.err)"
   fi

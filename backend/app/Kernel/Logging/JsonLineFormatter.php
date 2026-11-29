@@ -7,6 +7,7 @@ namespace App\Kernel\Logging;
 use DateTimeInterface;
 use Monolog\Formatter\NormalizerFormatter;
 use Monolog\LogRecord;
+use stdClass;
 
 /**
  * One JSON object per line with stable top-level fields for log shipping:
@@ -36,9 +37,15 @@ final class JsonLineFormatter extends NormalizerFormatter
             unset($extra[$key]);
         }
 
-        $line['context'] = $this->normalize($record->context);
-        $line['extra'] = $this->normalize($extra);
+        $line['context'] = $this->asObject($this->normalize($record->context));
+        $line['extra'] = $this->asObject($this->normalize($extra));
 
         return $this->toJson($line, true)."\n";
+    }
+
+    /** Empty maps must serialise as {} (not []) so that every line has the same shape for log shippers. */
+    private function asObject(mixed $value): mixed
+    {
+        return $value === [] ? new stdClass : $value;
     }
 }

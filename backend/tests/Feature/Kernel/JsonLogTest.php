@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Kernel;
 
+use App\Kernel\Logging\JsonLineFormatter;
 use App\Kernel\Tenancy\TenantContext;
+use DateTimeImmutable;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
+use Monolog\Level;
+use Monolog\LogRecord;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -43,5 +47,16 @@ final class JsonLogTest extends TestCase
         $this->assertSame(77, $entry['tenant_id']);
         $this->assertSame(['answer' => 42], $entry['context']);
         $this->assertArrayHasKey('timestamp', $entry);
+    }
+
+    #[Test]
+    public function empty_context_and_extra_are_json_objects(): void
+    {
+        $formatter = new JsonLineFormatter;
+        $line = $formatter->format(new LogRecord(new DateTimeImmutable, 'test', Level::Info, 'no context'));
+
+        $this->assertStringContainsString('"context":{}', $line);
+        $this->assertStringContainsString('"extra":{}', $line);
+        $this->assertStringContainsString('"request_id":null', $line);
     }
 }
