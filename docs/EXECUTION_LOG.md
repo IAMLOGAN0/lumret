@@ -44,3 +44,14 @@ decisions · open issues. Never edit past entries; correct them with a new entry
 **Checkpoint**
 - Annotated tag `phase-00-complete` created on `ff7755becdcec810704f6b6bc790ae2a63f15804` (the current `main` commit at approval). Phase 00 was developed directly on `main` (no phase branch) and its CI workflow never ran (no remote, BLK-010); the owner approved with this known state.
 - PHASE_CHECKLIST: Phase 00 `[x]`; PHASE-00.md status `[x]`.
+
+---
+
+## 2026-11-29 · Claude Code session 2 · Phase 01 start
+
+- Branch `phase/01-technical-foundation` created from `main` (`b925a16`); `git rev-list --count main..HEAD` → `0`.
+- **BLK-005 closure / infrastructure fix.** `docker compose up -d` failed: `pull access denied for minio/minio, repository does not exist`; `quay.io/minio/minio:latest` → `401 UNAUTHORIZED`. Replaced by SeaweedFS `chrislusf/seaweedfs:4.55` (`mini` mode), Mailpit pinned to `v1.34.0` (DEC-011). Probe container: anonymous `GET /` → 403, SigV4 create bucket → 200.
+- `docker compose --env-file .env -f infra/docker/compose.yml up -d` → all 4 services started; postgres, redis, mail healthy. Smoke tests: `select version()` → PostgreSQL 16.13; extensions citext, ltree, pg_trgm, pgcrypto, unaccent available; `redis-cli ping` → PONG; S3 signed put/get/delete → 200 / "hello" / 204, anonymous object GET → 403; Mailpit `/api/v1/info` → 200. BLK-005 closed.
+- Local `.env` created from `.env.example` with random passwords (git-ignored, verified with `git check-ignore`).
+- Phase 01 detailed checklist written into `docs/phases/PHASE-01.md` (files, tests, feature IDs per task; F-008 requirement spec; owner question about the legacy/new design switch).
+- `bash scripts/verify.sh` → `RESULT: PASS (0 warning(s))`.

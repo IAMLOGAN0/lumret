@@ -37,7 +37,7 @@ depends on is `[x]` in PHASE_CHECKLIST and the owner approved the transition.
 | React, TypeScript, Vite | current stable | SPA |
 | PostgreSQL | 16+ (extensions: citext, ltree, pg_trgm, unaccent, pgcrypto) | primary database |
 | Redis | 7+ | queues, cache, locks, rate limits |
-| S3-compatible storage | any (local: MinIO) | files |
+| S3-compatible storage | any (local: SeaweedFS 4.55, DEC-011) | files |
 | Docker / Docker Compose | current | local and deployment containers |
 | Nginx | current stable | reverse proxy / static files |
 
