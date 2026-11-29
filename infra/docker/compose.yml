@@ -1,0 +1,62 @@
+# LUMRET local development infrastructure (no application containers yet — added in Phase 01).
+# Independent project: own network, own named volumes, ports bound to 127.0.0.1 only.
+# Usage: docker compose --env-file .env -f infra/docker/compose.yml up -d
+name: lumret
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${LUMRET_DB_NAME:-lumret}
+      POSTGRES_USER: ${LUMRET_DB_USER:-lumret_owner}
+      POSTGRES_PASSWORD: ${LUMRET_DB_PASSWORD:?set LUMRET_DB_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:${LUMRET_DB_PORT:-55432}:5432"
+    volumes:
+      - lumret_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${LUMRET_DB_USER:-lumret_owner} -d ${LUMRET_DB_NAME:-lumret}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [lumret]
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "no"]
+    ports:
+      - "127.0.0.1:${LUMRET_REDIS_PORT:-56379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [lumret]
+
+  object-storage:
+    image: minio/minio:latest
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${LUMRET_S3_ROOT_USER:-lumret}
+      MINIO_ROOT_PASSWORD: ${LUMRET_S3_ROOT_PASSWORD:?set LUMRET_S3_ROOT_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:${LUMRET_S3_API_PORT:-59000}:9000"
+      - "127.0.0.1:${LUMRET_S3_CONSOLE_PORT:-59001}:9001"
+    volumes:
+      - lumret_s3data:/data
+    networks: [lumret]
+
+  mail:
+    image: axllent/mailpit:latest
+    ports:
+      - "127.0.0.1:${LUMRET_MAIL_SMTP_PORT:-51025}:1025"
+      - "127.0.0.1:${LUMRET_MAIL_UI_PORT:-58025}:8025"
+    networks: [lumret]
+
+networks:
+  lumret:
+    name: lumret_dev
+
+volumes:
+  lumret_pgdata:
+  lumret_s3data:

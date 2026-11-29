@@ -1,0 +1,45 @@
+# --- Secrets and local environment (never commit) ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+.forbidden-terms.local
+
+# --- Dependencies and builds ---
+/backend/vendor/
+/backend/storage/*.key
+/backend/bootstrap/cache/*.php
+/frontend/node_modules/
+/frontend/dist/
+/runtime/node_modules/
+/runtime/dist/
+node_modules/
+coverage/
+.phpunit.cache/
+.phpunit.result.cache
+
+# --- Logs and runtime data ---
+*.log
+/backend/storage/logs/*
+/backend/storage/framework/*
+!/backend/storage/logs/.gitkeep
+!/backend/storage/framework/.gitkeep
+
+# --- Editors and OS ---
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+.DS_Store
+Thumbs.db
+
+# --- Local tooling ---
+.claude/settings.local.json
+/tmp/
+
+# Crash dumps (e.g. Git for Windows tools)
+*.stackdump

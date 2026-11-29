@@ -1,0 +1,50 @@
+# Phase 02 — Database foundation & seed framework
+
+**Phase status:** `[ ] Not started` · Estimate: L (2–3 weeks)
+
+## 1. Objective
+PostgreSQL foundation: conventions, roles, row-level security, partitioning, audit/outbox, seed framework with demo tenants, data-integrity suite, backups — proven on synthetic volume.
+
+## 2. Scope
+**In scope:** Migration conventions; roles (owner/app/platform/readonly); RLS template + CI check; core tables (tenants, tenant settings/modules, audit events, outbox, feature flags, seed runs); partition management; reference-data seeder; tenant-aware factories; demo tenants with generated credentials; integrity suite; benchmark spike; backup/restore drill on staging.
+
+**Out of scope:** Module tables (added by their phases).
+
+## 3. Dependencies
+Phase 01.
+
+## 4. Features
+No product features; platform/process work only.
+
+## 5. Tasks
+Status: `[ ]` not started · `[~]` in progress · `[x]` completed (verified) · `[!]` blocked (see BLOCKERS.md)
+
+- [ ] 02-T1 Logical data model and ERD v1 (docs/ARCHITECTURE §6 principles)
+- [ ] 02-T2 Migration conventions: reversible, expand/contract, `tenant_id` + composite FKs, check constraints, case-insensitive keys
+- [ ] 02-T3 Roles and RLS: `SET LOCAL app.tenant_id` per transaction; CI check that every tenant table has RLS
+- [ ] 02-T4 Core tables: tenants, tenant_modules, tenant_settings, audit_events (partitioned), outbox, feature_flags, seed_runs
+- [ ] 02-T5 Partition management (monthly, created ahead, retention job)
+- [ ] 02-T6 Seed framework: idempotent reference-data seeder; dev/test seeders refuse production; tenant-aware factories; demo tenants `demo-alpha`, `demo-beta` with generated credentials
+- [ ] 02-T7 Data-integrity suite: schema snapshot, constraints present, migrations up/down/up, orphan queries, invariants
+- [ ] 02-T8 Benchmark spike with synthetic volume (50 M responses / 100 M answers / 50 M invitations / 200 tenants)
+- [ ] 02-T9 Backup and restore drill on staging; destructive commands blocked outside local/CI
+
+Each task, when started, gets: tests · files · feature IDs · evidence (EXECUTION_LOG entry).
+
+## 6. Expected deliverables
+Schema v1, ERD, seed framework, demo tenants, integrity suite, benchmark report, backup runbook.
+
+## 7. Acceptance criteria
+- [ ] RLS denies all rows without tenant context and foreign rows with it
+- [ ] Integrity suite green
+- [ ] Benchmark queries meet TESTING_STRATEGY targets
+- [ ] Seeders refuse to run in production
+
+## 8. Testing requirements
+Unit tests for domain rules; integration tests against PostgreSQL + Redis; contract tests for every new endpoint against the OpenAPI spec; cross-tenant and capability-bypass tests for every new route; full regression suite green; no skipped or weakened tests.
+
+## 9. Security requirements
+Tenant context from membership/credential only; RLS on new tenant tables; policy on every route; validated input DTOs; no secrets or personal data in logs; audit events for state-changing administrative actions.
+
+## 10. Completion criteria
+All tasks `[x]` with evidence in EXECUTION_LOG; acceptance criteria verified; QUALITY_CHECKLIST phase section satisfied; CURRENT_STATUS, DEVELOPER_HANDOVER, FEATURE_CHECKLIST updated; phase branch merged with CI green; owner approval quoted; tag `phase-02-complete` created after approval.
