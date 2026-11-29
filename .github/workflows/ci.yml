@@ -1,0 +1,163 @@
+# LUMRET CI. Every job is a blocking gate (docs/TESTING_STRATEGY.md §1). Actions are pinned to commit SHAs.
+name: ci
+
+on:
+  push:
+    branches: [main, "phase/**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PHP_VERSION: "8.4"
+  NODE_VERSION: "22"
+
+jobs:
+  repository:
+    name: repository verification
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: bash scripts/verify.sh
+
+  workflow-lint:
+    name: workflow lint (actionlint)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12 -color
+
+  secret-scan:
+    name: secret scan (gitleaks)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --redact --no-banner --exit-code 1
+
+  backend:
+    name: backend (pint, phpstan, tests, audit)
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: lumret_test
+          POSTGRES_USER: lumret_owner
+          POSTGRES_PASSWORD: ci-only-password
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U lumret_owner -d lumret_test" --health-interval 5s --health-timeout 3s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 20
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: "5432"
+      DB_USERNAME: lumret_owner
+      DB_PASSWORD: ci-only-password
+      REDIS_HOST: 127.0.0.1
+      REDIS_PORT: "6379"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: pdo_pgsql, pgsql, redis, intl, bcmath, zip, pcntl
+          coverage: none
+          tools: composer:v2
+      - run: composer install --no-interaction --no-progress --prefer-dist
+      - run: touch .env
+      - name: formatting (pint)
+        run: composer lint
+      - name: static analysis (phpstan max)
+        run: composer analyse
+      - name: tests (unit, arch, contract, feature/integration)
+        run: vendor/bin/pest
+      - name: dependency audit
+        run: composer audit --no-interaction
+
+  frontend:
+    name: frontend (drift, eslint, tsc, vitest, build, size, audit)
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run check
+      - name: dependency audit
+        run: npm audit --audit-level=high
+
+  runtime:
+    name: public runtime (eslint, tsc, vitest, build, size, audit)
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: runtime
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: runtime/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run check
+      - name: dependency audit
+        run: npm audit --audit-level=high
+
+  openapi:
+    name: API contract lint
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - name: dependency audit
+        run: npm audit --audit-level=high
+
+  images:
+    name: container images
+    runs-on: ubuntu-24.04
+    needs: [backend, frontend, runtime]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: build api, worker, scheduler, web
+        run: |
+          for target in api worker scheduler; do
+            docker build -f infra/docker/php/Dockerfile --target "$target" -t "lumret-$target:ci" .
+          done
+          docker build -f infra/docker/nginx/Dockerfile --target web -t lumret-web:ci .
+      - name: images run as non-root
+        run: |
+          for image in lumret-api:ci lumret-worker:ci lumret-scheduler:ci lumret-web:ci; do
+            user=$(docker image inspect --format '{{.Config.User}}' "$image")
+            echo "$image user=$user"
+            if [ -z "$user" ] || [ "$user" = "root" ] || [ "$user" = "0" ]; then exit 1; fi
+          done
