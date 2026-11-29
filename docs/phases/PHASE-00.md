@@ -1,6 +1,6 @@
 # Phase 00 — Project foundation & documentation system
 
-**Phase status:** `[~] In progress — all tasks verified; awaiting owner approval` · Estimate: S (≤ 1 week)
+**Phase status:** `[x] Completed — APPROVED by owner 2026-11-29; tag phase-00-complete → ff7755b` · Estimate: S (≤ 1 week)
 
 ## 1. Objective
 Establish LUMRET as an independent repository with its documentation system, roadmap, phase and feature checklists, development rules, handover protocol, local infrastructure configuration and repository verification — before any application code.

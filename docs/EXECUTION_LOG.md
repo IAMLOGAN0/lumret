@@ -27,3 +27,20 @@ decisions · open issues. Never edit past entries; correct them with a new entry
 - Commit `095be2f` on `main` (48 files). A Git-for-Windows crash dump (`grep.exe.stackdump`) produced by the failed scan was unstaged and deleted before committing; `*.stackdump` added to `.gitignore`.
 - Final `bash scripts/verify.sh` → `RESULT: PASS (0 warning(s))`.
 - Phase 00 tasks 00-T1…00-T8 marked `[x]`; phase remains `[~]` awaiting owner approval. Not pushed (no remote).
+
+---
+
+## 2026-11-29 · Claude Code session 2 · Phase 00 closure
+
+**Owner approval (quoted):** "Phase 00 is APPROVED. Create the annotated tag phase-00-complete on the current main commit, mark Phase 00 [x] in PHASE_CHECKLIST.md, and log my approval in EXECUTION_LOG.md."
+**Owner decision (quoted):** "DEC-005 is confirmed: self-service sign-up is not required for launch." → DEC-005 status set to approved.
+**Remote:** the owner's message contained the unfilled template placeholder for the remote URL; per the safe default offered in that template ("none yet — stay local, do not push") nothing is pushed and BLK-010 stays open.
+
+**Start-of-session verification**
+- `git status` clean on `main`; `git log` = `ff7755b`, `095be2f` — matches DEVELOPER_HANDOVER §5. No discrepancy in Git state.
+- `bash scripts/verify.sh` → `RESULT: PASS (0 warning(s))`.
+- Docker: the owner reported Docker Desktop running, but at session start the engine was **not** reachable (`failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine`; WSL distro `docker-desktop` Stopped; no Docker processes). Recorded as a discrepancy. Docker Desktop was started by this session; engine reachable after ~3 s wait loop (server 29.4.1, Compose v5.1.3).
+
+**Checkpoint**
+- Annotated tag `phase-00-complete` created on `ff7755becdcec810704f6b6bc790ae2a63f15804` (the current `main` commit at approval). Phase 00 was developed directly on `main` (no phase branch) and its CI workflow never ran (no remote, BLK-010); the owner approved with this known state.
+- PHASE_CHECKLIST: Phase 00 `[x]`; PHASE-00.md status `[x]`.
