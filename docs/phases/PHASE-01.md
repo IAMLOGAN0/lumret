@@ -30,13 +30,14 @@ From [FEATURE_CHECKLIST.md](../FEATURE_CHECKLIST.md) (status is tracked there):
 ## 5. Tasks
 Status: `[ ]` not started · `[~]` in progress · `[x]` completed (verified) · `[!]` blocked (see BLOCKERS.md)
 
-- [ ] 01-T1 Scaffold `backend/` (latest supported Laravel, PHP 8.4, strict types) with module folder layout and Kernel (TenantContext stub, RFC 9457 errors, request id, JSON logging)
+- [x] 01-T1 Scaffold `backend/` (latest supported Laravel, PHP 8.4, strict types) with module folder layout and Kernel (TenantContext stub, RFC 9457 errors, request id, JSON logging)
   - Files: `infra/docker/php/Dockerfile` (php 8.4 base + pdo_pgsql, redis, intl, bcmath, zip, opcache, pcntl; `dev` target with Composer), `backend/**` (Laravel skeleton, `declare(strict_types=1)` in every PHP file), `backend/app/Kernel/{Tenancy,Http,Errors,Logging}/*`, `backend/app/Modules/README.md`, `backend/routes/{api,health}.php`, `backend/phpunit.xml` (PostgreSQL test DB `lumret_test`).
   - Kernel: `TenantContext` (request-scoped; unset → `TenantContextMissing`; set once; never read from input), `RequestId` middleware (accepts inbound `X-Request-Id` only if it matches `^[A-Za-z0-9-]{8,64}$`, else generates ULID; echoed in response; put in log context), RFC 9457 problem-details renderer for all API/health errors (`application/problem+json`; `type,title,status,detail,instance,request_id`; validation → `errors`; 500 never leaks message/trace when `APP_DEBUG=false`), JSON log formatter (`timestamp,level,message,request_id,tenant_id,context`).
   - Health: `GET /health/live` (process up, no dependencies) · `GET /health/ready` (PostgreSQL `select 1` + Redis `PING`; 200 `{"status":"ok","checks":{…}}`, else 503 problem with failing check names only).
   - Route registry rule: every route is either behind auth middleware or explicitly marked `public` (route default `public=true`); a test fails otherwise.
   - Tests: Unit `TenantContextTest`; Feature `RequestIdTest`, `ProblemDetailsTest` (404, 405, 422, 500 debug-off), `HealthTest` (live 200, ready 200, ready 503 with DB down), `JsonLogTest` (request_id present), `RouteMarkerTest`.
   - Feature IDs: — (platform).
+  - Evidence (2026-11-29): `bash scripts/php.sh php artisan test` → 27 passed (83 assertions) on PHP 8.4.28 / Laravel 13 against PostgreSQL 16.13 + Redis 7; negative tests (unmarked route, disabled request-id validation) → 5 expected failures. Laravel skeleton v13.11.0, framework 13.44.x.
 - [ ] 01-T2 Static analysis at max level, Pint, arch tests (module boundaries), Pest/PHPUnit setup
   - Files: `backend/phpstan.neon` (Larastan, `level: max`, no baseline), `backend/pint.json`, `backend/tests/Arch/*`, composer scripts `lint`, `lint:fix`, `analyse`, `test`, `check`.
   - Arch rules: strict types everywhere in `app/`; no `dd/dump/var_dump/ray/env()` outside `config/`; `App\Kernel` must not depend on `App\Modules`; a module may use another module only via `Application` (no `Domain`/`Infrastructure`/`Http` cross-imports); `Domain` does not depend on `Illuminate\Http`/`Illuminate\Support\Facades`; controllers do not use `DB`.

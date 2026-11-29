@@ -6,7 +6,7 @@ _Last updated: 2026-11-29 · by: Claude Code session 2 (Phase 00 closure, Phase 
 |---|---|
 | Current phase | **01 — Technical foundation** (`[~]`) |
 | Previous phase | 00 — `[x]` APPROVED by owner 2026-11-29, tag `phase-00-complete` → `ff7755b` |
-| Current task | 01-T1 backend scaffold (see task table) |
+| Current task | 01-T2 static analysis, Pint, arch tests |
 | Application code | being scaffolded in Phase 01 |
 | Branch | `phase/01-technical-foundation` (from `main` @ `b925a16`) |
 | Latest verified commit | see DEVELOPER_HANDOVER.md §5 |
@@ -17,7 +17,7 @@ _Last updated: 2026-11-29 · by: Claude Code session 2 (Phase 00 closure, Phase 
 ## Phase 01 task state
 | Task | State |
 |---|---|
-| 01-T1 Backend scaffold + Kernel | [ ] |
+| 01-T1 Backend scaffold + Kernel | [x] |
 | 01-T2 Static analysis, Pint, arch tests | [ ] |
 | 01-T3 Frontend scaffold + F-008 | [ ] |
 | 01-T4 Runtime scaffold | [ ] |

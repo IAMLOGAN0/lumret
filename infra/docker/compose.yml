@@ -14,6 +14,7 @@ services:
       - "127.0.0.1:${LUMRET_DB_PORT:-55432}:5432"
     volumes:
       - lumret_pgdata:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${LUMRET_DB_USER:-lumret_owner} -d ${LUMRET_DB_NAME:-lumret}"]
       interval: 5s
