@@ -125,3 +125,40 @@ decisions · open issues. Never edit past entries; correct them with a new entry
 - Owner instruction (quoted): "I want to handover this to another developer now so please push the changes and tell me what another developer will give prompt after clone this repo".
 - During the session a remote `origin` (owner's GitHub repository `lumret`) appeared — not configured by this session; it already held `main` at `ff7755b`. BLK-010 marked partly resolved.
 - Pushed (see DEVELOPER_HANDOVER §5): `main`, `phase/01-technical-foundation`, tag `phase-00-complete`.
+
+## 2026-11-30 · Claude Code session 3 (new developer, fresh clone) · Session start
+- Owner instruction (via the new developer, quoted): "finish Phase 01 — only the open items in docs/DEVELOPER_HANDOVER.md §10 … Do not start Phase 02 or any business feature. Do not merge into main and do not create the phase-01-complete tag."
+- Start-of-session protocol §1 executed. Git: branch `phase/01-technical-foundation` @ `9b4f394` = `origin`, working tree clean, `main` = `b925a16`, tag `phase-00-complete` → `ff7755b` — matches the handover.
+- `bash scripts/verify.sh` → `RESULT: PASS (1 warning(s))`; the warning is the skipped independence scan: `.forbidden-terms.local` is **not present** on this machine (the developer has not received it yet).
+- Machine: Linux, Docker 29.10.0, Compose v5.8.0, Node 24.15.0 (README asks for Node 22), npm 11.12.1. No LUMRET containers or volumes; LUMRET ports free. Containers of other projects exist and are not touched.
+
+**Discrepancies found (also in DEVELOPER_HANDOVER "Discrepancies found at session start")**
+1. The first GitHub Actions run of `ci.yml` on `phase/01-technical-foundation` (run 46273463901, push of `9b4f394`, 2026-11-29) **failed**: backend job → Pest `2 failed, 65 passed (171 assertions)`; both failures in `Tests\Feature\Kernel\RuntimeShellTest` with `InvalidArgumentException: Please provide a valid cache path.` (Blade compiled-view path missing); job `container images` skipped (depends on backend). Passed: repository verification, workflow lint, secret scan, frontend, runtime, API contract lint.
+2. Root cause, and a discrepancy with handover §6 ("Pest 67 passed"): the Laravel directory skeleton `backend/storage/framework/{cache/data,sessions,testing,views}` is **not tracked in Git**. The root `.gitignore` ignores `/backend/storage/framework/*` with an exception for a `.gitkeep` that was never committed, so a clean checkout has no compiled-view directory. The earlier local runs passed only because the previous machine still had these git-ignored folders. Container images are not affected (the Dockerfile creates the folders).
+3. Push access: the GitHub account on this machine has `push: false` on the remote; `git push --dry-run origin phase/01-technical-foundation` → `403 Permission … denied`. BLK-010 is re-opened for write access of the new developer.
+- Task states unchanged (01-T7 `[~]`, 01-T9 `[~]`); nothing that was `[x]` depends on the missing folders except the CI result of 01-T7.
+
+## 2026-11-30 · Claude Code session 3 · Phase 01 — 01-T9 acceptance run (criterion 1) and 01-T7 CI failure fix
+**Run 1 — this fresh clone, unmodified (`9b4f394`)**: `bash scripts/dev.sh setup` (16:52–16:59 UTC) → `.env` created, 3 secrets generated, PHP image built, infrastructure healthy, then **FAILED** at `composer install`: `/app/vendor does not exist and could not be created`, exit 1.
+- Cause: `lumret-php:dev` runs as `www-data` (uid 82); on native Linux Docker the bind-mounted `backend/` keeps host ownership (uid 1000, mode 775) → not writable. Docker Desktop on Windows (previous machine) ignores bind-mount ownership, so this was never seen.
+- Fix (`e122e13`, 01-T9): `scripts/php.sh` runs the dev container as the invoking host user (`--user uid:gid`, refused for root, never root) with `COMPOSER_HOME=/tmp/composer-home` on Linux/macOS; Windows (Git Bash, `cygpath`) keeps the image user; empty-array expansion safe for bash 3.2. Production images unchanged (still non-root `www-data`). Probe: `id` in container → uid 1000, write to `/app` OK.
+
+**Run 2 — same clone with the fix (uncommitted)**: `dev.sh setup` (17:00 UTC) → exit 0, `OK — open http://127.0.0.1:58080`; 8 services up (api, web, postgres, redis, mail healthy; worker, scheduler, object-storage running).
+
+**CI failure reproduced and fixed (01-T7)**: on the fresh tree (no `backend/storage/framework`) `bash scripts/php.sh vendor/bin/pest` → `2 failed, 65 passed (171 assertions)`, `RuntimeShellTest`, "Please provide a valid cache path" — identical to GitHub run 46273463901.
+- Fix (`3da24ea`): track `backend/storage/framework/{cache,cache/data,sessions,testing,views}/.gitignore` (Laravel skeleton; contents stay ignored — probe files in views/sessions/cache/data shown as ignored); root `.gitignore` negations corrected (also `logs/.gitignore` instead of a non-existent `.gitkeep`); `scripts/verify.sh` structure list +5 files (22 → 27).
+- Negative test: `views/.gitignore` removed → verify `[FAIL] missing or empty: backend/storage/framework/views/.gitignore`, `RESULT: FAIL`; restored → PASS.
+- `bash scripts/dev.sh check` → exit 0: Pint PASS 60 files; PHPStan `[OK] No errors`; **Pest 67 passed (180 assertions)**; composer audit no advisories; frontend drift PASS, ESLint/tsc 0, **Vitest 66 passed**, **121.3 kB gzip ≤ 250 kB**, npm audit 0; runtime **11 passed**, 0.54 kB ≤ 30 kB, audit 0; OpenAPI valid, audit 0; verify.sh PASS (1 warning: no `.forbidden-terms.local`). Host Node 24.15.0 (README says 22) — all gates pass with it.
+- Task branch `phase/01/t9-fresh-clone-fixes` (from the phase branch, `rev-list --count` = 0) → merged `--no-ff` as `121f671`.
+
+**Run 3 — acceptance criterion 1, genuinely fresh clone of `121f671`**: LUMRET containers, volumes and images (`lumret-php:dev`, `lumret-{api,worker,scheduler,web}:local`) removed first (nothing else touched; Docker build cache and base images remained). `git clone --branch phase/01-technical-foundation` (from the local repository — push not possible, BLK-010) into a scratch folder, no `.env`; `bash scripts/dev.sh setup` 17:05:01–17:06:35 UTC → **exit 0**:
+  - `/health/ready → 200 {"status":"ok","checks":{"database":"ok","redis":"ok"}}`
+  - `/ → 200 app shell, bundle /assets/index-DAbzLu1t.js → 200`, `OK — open http://127.0.0.1:58080`
+  - headless Chrome render of http://127.0.0.1:58080: header, menu-rail toggle, theme select, "Main navigation", Overview page, "Service status: All systems are operational" (live health query through the generated client).
+  - in the clone: Pest 67 passed (180 assertions); `git status` clean after setup.
+- **Acceptance criterion 1: PASS. 01-T9 → `[x]`.** The clone's stack was removed (`down -v`) and the stack restarted from the main working copy (`dev.sh up` → smoke OK).
+
+## 2026-11-30 · Claude Code session 3 · 01-T7 GitHub re-run blocked · Handover
+- Push of `121f671` required to re-run `ci.yml` on GitHub: the new developer's GitHub account has `push: false` on `origin` (`git push --dry-run` → 403). No workaround used (no fork or other remote — that would publish the repository elsewhere). 01-T7 and acceptance criterion 2 stay `[~]`/`[ ]`; BLK-010 re-opened.
+- Phase 01 not complete → no merge into `main`, no tag, no approval request. Phase 02 not started.
+- DEVELOPER_HANDOVER §A, CURRENT_STATUS, PHASE-01, BLOCKERS updated. `bash scripts/verify.sh` → `RESULT: PASS (1 warning(s))` (no `.forbidden-terms.local`).

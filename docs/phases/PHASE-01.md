@@ -64,14 +64,16 @@ Status: `[ ]` not started · `[~]` in progress · `[x]` completed (verified) · 
   - Files: `.github/workflows/ci.yml` (jobs: repo-verify, backend [pint, phpstan, pest with PostgreSQL 16 + Redis 7 services], frontend [eslint, tsc, vitest, build, bundle size], runtime, openapi [lint, drift], secret-scan [gitleaks], dependency-audit [`composer audit`, `npm audit --audit-level=high`], images [docker build]); existing `verify.yml` folded in.
   - Tests: every job's command executed locally and green (recorded); workflow syntax validated (`actionlint`). **CI run on GitHub blocked by BLK-010.**
   - Evidence (2026-11-29): `.github/workflows/ci.yml` (9 jobs, actions pinned to SHAs) — actionlint 1.7.12 exit 0; locally green: pint, phpstan, pest 67/180, composer audit, frontend check + audit, runtime check + audit, openapi lint + audit, verify.sh, 4 image builds + non-root check; gitleaks 8.30.1 history scan "no leaks found" (11 commits), planted-secret probe → detected. **State `[~]`: the workflow has never run on a GitHub runner (BLK-010).**
+  - Evidence (2026-11-30, session 3): first GitHub run 46273463901 (`9b4f394`) **failed** — backend Pest 2 failed / 65 passed (`RuntimeShellTest`: no compiled-view directory in a clean checkout); images job skipped; other 7 jobs green. Reproduced locally on a fresh tree; fixed by tracking the Laravel `storage/framework` skeleton + verify.sh guard (`3da24ea`); `dev.sh check` green locally. **Not yet re-run on GitHub: the new developer's account cannot push (403, BLK-010).**
 - [x] 01-T8 Observability baseline: OpenTelemetry, error tracking hook, log redaction of personal data
   - Files: `backend/app/Kernel/Observability/*` (OTel tracer provider, HTTP span middleware, OTLP exporter configured by env, disabled by default), `ErrorReporter` interface + log/null implementations wired into the exception handler, Monolog redaction processor (e-mail, phone, IBAN-like, bearer tokens, `password`/`token`/`secret` keys).
   - Tests: redaction unit tests (each pattern, nested context); span created per request with `http.route`, `request_id`, no query string/PII; reported exceptions reach `ErrorReporter` once; exporter off → no network.
   - Evidence (2026-11-29): `composer check` → Pint PASS 60 files, PHPStan max OK, Pest 67 passed (180 assertions) incl. 14 redaction + 8 observability tests. Negative: redaction processor removed from the json channel → end-to-end test fails; restored → passes. OpenTelemetry api 1.13 / sdk 1.18 / exporter-otlp 1.6.
-- [~] 01-T9 Developer tooling: make/scripts targets for setup, test, verify; README quick start updated
+- [x] 01-T9 Developer tooling: make/scripts targets for setup, test, verify; README quick start updated
   - Files: `scripts/dev.sh` (`setup`, `up`, `down`, `test`, `check`, `verify`; `make` is not available on the Windows host), README quick start, `scripts/verify.sh` extended to check the new structure.
   - Tests: fresh clone into a temp folder → `scripts/dev.sh setup` → app shell loads, `/health/ready` 200 (acceptance criterion 1); `scripts/dev.sh check` runs every gate.
   - Evidence (2026-11-29): `scripts/dev.sh` (setup, up, down, smoke, test, check, verify), README quick start, verify.sh section 8 (22 structure files; no tracked dependency/build output — negative test: force-added runtime manifest → FAIL). `dev.sh smoke` against the running stack → `/health/ready` 200, app shell + bundle 200. **Open:** the fresh-clone run (clean volumes, new clone, `dev.sh setup`) was started and interrupted by the owner during `composer install` for the handover — not completed, so acceptance criterion 1 is unverified.
+  - Evidence (2026-11-30, session 3, Linux): first fresh-clone run failed at `composer install` (dev container user could not write the bind mount) → fixed in `scripts/php.sh` (`e122e13`). Acceptance run on a genuinely fresh clone of `121f671` (no LUMRET containers/volumes/images) → `dev.sh setup` exit 0, `/health/ready` 200, app shell + bundle 200, shell rendered in headless Chrome; Pest 67 passed in the clone. **Acceptance criterion 1 verified.**
 
 Each task, when started, gets: tests · files · feature IDs · evidence (EXECUTION_LOG entry).
 
@@ -79,8 +81,8 @@ Each task, when started, gets: tests · files · feature IDs · evidence (EXECUT
 Running skeleton locally and in CI; health endpoints; documented setup.
 
 ## 7. Acceptance criteria
-- [ ] Fresh clone → documented setup → app shell loads and `/health/ready` returns 200
-- [ ] CI green with all gates blocking
+- [x] Fresh clone → documented setup → app shell loads and `/health/ready` returns 200 (2026-11-30, fresh clone of `121f671`, see EXECUTION_LOG)
+- [ ] CI green with all gates blocking — first GitHub run failed (fixed locally in `3da24ea`); re-run pending push access (BLK-010)
 - [x] Static analysis at max level with zero errors (PHPStan max, no baseline — 01-T2…T8)
 - [x] App shell bundle < 250 kB gzip (121.3 kB — 01-T3)
 
