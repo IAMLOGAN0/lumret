@@ -100,7 +100,8 @@ structure="backend/artisan backend/composer.json backend/composer.lock backend/p
 backend/app/Kernel/KernelServiceProvider.php backend/tests/Arch/ArchTest.php frontend/package.json frontend/package-lock.json
 frontend/src/api/generated/schema.ts runtime/package.json runtime/package-lock.json api/openapi/lumret-v1.yaml api/redocly.yaml
 api/package-lock.json .github/workflows/ci.yml infra/docker/php/Dockerfile infra/docker/nginx/Dockerfile .dockerignore
-scripts/dev.sh scripts/php.sh"
+scripts/dev.sh scripts/php.sh backend/storage/framework/cache/.gitignore backend/storage/framework/cache/data/.gitignore
+backend/storage/framework/sessions/.gitignore backend/storage/framework/testing/.gitignore backend/storage/framework/views/.gitignore"
 smissing=0
 for f in $structure; do
   [ -s "$f" ] || { bad "missing or empty: $f"; smissing=1; }

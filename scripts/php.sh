@@ -18,10 +18,18 @@ set -a; . ./.env; set +a
 [ -f backend/.env ] || : > backend/.env
 
 root="$(pwd)"
-command -v cygpath >/dev/null 2>&1 && root="$(cygpath -w "$root")"
+# On Linux/macOS the bind mount keeps host file ownership, so the container runs as the invoking host user
+# (never root) to be able to write backend/vendor, caches and logs. Docker Desktop on Windows ignores
+# ownership on bind mounts; there the image's default non-root user (www-data) is kept.
+user_args=()
+if command -v cygpath >/dev/null 2>&1; then
+  root="$(cygpath -w "$root")"
+elif [ "$(id -u)" != "0" ]; then
+  user_args=(--user "$(id -u):$(id -g)" -e COMPOSER_HOME=/tmp/composer-home -e COMPOSER_CACHE_DIR=/tmp/composer-home/cache)
+fi
 tty_flag=""; [ -t 0 ] && [ -t 1 ] && tty_flag="-it"
 
-MSYS_NO_PATHCONV=1 exec docker run --rm $tty_flag \
+MSYS_NO_PATHCONV=1 exec docker run --rm $tty_flag ${user_args[@]+"${user_args[@]}"} \
   --network lumret_dev \
   -v "$root/backend:/app" \
   -v "$root/api:/api:ro" \

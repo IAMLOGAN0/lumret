@@ -25,9 +25,14 @@ coverage/
 # --- Logs and runtime data ---
 *.log
 /backend/storage/logs/*
+!/backend/storage/logs/.gitignore
+# Laravel's directory skeleton must exist in every checkout (Blade needs framework/views); each folder keeps
+# only its own .gitignore, everything written into it stays ignored.
 /backend/storage/framework/*
-!/backend/storage/logs/.gitkeep
-!/backend/storage/framework/.gitkeep
+!/backend/storage/framework/cache/
+!/backend/storage/framework/sessions/
+!/backend/storage/framework/testing/
+!/backend/storage/framework/views/
 
 # --- Editors and OS ---
 .idea/
