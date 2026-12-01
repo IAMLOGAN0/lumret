@@ -73,7 +73,7 @@ Internal ids `bigint identity`; public ids random tokens; JSONB only for open sh
 AI artifact specs, provider payloads, audit diffs); foreign keys everywhere; monthly partitions for invitations,
 delivery attempts, responses, answers, import rows, audit events and AI usage; incremental daily metric roll-ups for
 reports; `citext`/normalised keys for case-insensitive comparisons; personal data envelope-encrypted with blind
-indexes for lookup; expand/contract reversible migrations; no runtime DDL.
+indexes for lookup; expand/contract reversible migrations; no runtime DDL. Logical model, roles, RLS template and ERD: [DATA_MODEL.md](DATA_MODEL.md).
 
 ## 7. Background work
 Separate Horizon queues and worker pools (delivery has priority). Delivery claims invitations with

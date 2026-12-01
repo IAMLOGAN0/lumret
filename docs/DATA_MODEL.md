@@ -1,0 +1,236 @@
+# Data model (logical model and ERD v1)
+
+Status: **v1, Phase 02 (task 02-T1)**. This document is the logical model of the whole LUMRET database. The tables of
+Phase 02 (§5) are specified column by column; the tables of later phases (§6) are specified at entity level and get
+their columns in the owning phase's requirement spec. Changes to this document follow the owning phase's tasks.
+
+Principles come from [ARCHITECTURE.md](ARCHITECTURE.md) §5–§6. Where this document is more specific, it is binding
+for migrations; the data-integrity suite (02-T7) checks the rules marked **[checked]**.
+
+## 1. Naming and types
+
+| Item | Rule |
+|---|---|
+| Schema | single schema `public`; one database per environment (DEC-003: a fresh database, nothing imported) |
+| Table names | plural `snake_case`, prefixed by nothing; module ownership recorded in §6, not in the name |
+| Internal id | `id bigint generated always as identity` **[checked]** — never exposed in URLs or APIs |
+| Public id | `public_id text` — random token (≥ 128 bits, URL-safe), unique; only on entities that appear in URLs/APIs |
+| Tenant column | `tenant_id bigint not null` on every tenant-owned table **[checked]** |
+| Keys of tenant tables | `primary key (tenant_id, id)`; foreign keys to tenant tables are composite `(tenant_id, x_id) → (tenant_id, id)` so a row can never point into another tenant **[checked]** |
+| Indexes | led by `tenant_id` on tenant tables **[checked]** |
+| Timestamps | `timestamptz`, UTC; `created_at`, `updated_at` not null with defaults; soft delete only where a feature needs it (`deleted_at`) |
+| Case-insensitive keys | `citext` (e-mail, slugs, codes) or a normalised companion column with a unique index; collation semantics pending BLK-001 (R3.1) |
+| Enumerations | `text` + `check (col in (...))` (adding a value = an expand migration); no PostgreSQL enum types (cannot drop values) |
+| Money / scores | `numeric` with explicit precision; never `float` |
+| Open shapes | `jsonb` only for: versioned survey definitions, AI artifact specs, provider payloads, audit diffs, tenant setting values |
+| Personal data | envelope-encrypted columns (`bytea`) + blind-index columns (`bytea`, HMAC) for lookup; never in logs, audit diffs or outbox payloads |
+
+## 2. Database roles
+
+| Role | Login | Purpose | RLS |
+|---|---|---|---|
+| `lumret_owner` | yes (migrations only) | owns schema and tables; runs migrations; never used by the running application | owner — but tables use `force row level security` |
+| `lumret_app` | yes | the API, runtime and tenant-aware jobs; DML only on application tables | **subject to RLS**, `NOBYPASSRLS` **[checked]** |
+| `lumret_platform` | yes | named cross-tenant jobs (outbox publisher, partition maintenance, roll-ups, retention); every use is audited | `BYPASSRLS` |
+| `lumret_readonly` | yes | support/reporting read access | `SELECT` only, subject to RLS |
+
+Grants, passwords and connection wiring are delivered by 02-T3. Passwords come from the environment only.
+
+## 3. Tenant isolation (row-level security)
+
+Every tenant-owned table:
+
+```sql
+alter table <t> enable row level security;
+alter table <t> force row level security;
+create policy tenant_isolation on <t>
+  using      (tenant_id = nullif(current_setting('app.tenant_id', true), '')::bigint)
+  with check (tenant_id = nullif(current_setting('app.tenant_id', true), '')::bigint);
+```
+
+- The application sets the context per transaction: `set local app.tenant_id = <TenantContext::id()>` (02-T3). The value
+  comes from `TenantContext` only, never from request input.
+- Without context the setting is empty → `null` → the comparison is never true → **zero rows** (SEC-XT-11).
+- A CI check fails the build when a table with a `tenant_id` column has no RLS, no `force`, or no policy (02-T3) **[checked]**.
+- `tenants` is the root: its policy compares `id` instead of `tenant_id` (§5.2).
+- Platform tables (no `tenant_id`, e.g. `feature_flags`, `seed_runs`) have no RLS; `lumret_app` gets only the grants it needs (02-T3).
+
+## 4. Partitioning
+
+Declarative range partitioning by month on the event timestamp. Partition key is part of the primary key, therefore
+partitioned tenant tables use `primary key (tenant_id, id, <ts>)`. Partitions are created ahead (02-T5), named
+`<table>_yYYYYmMM`, and dropped/detached by a retention job only after the retention period of the table.
+
+| Table (owning phase) | Partition key | Retention (proposal, owner sign-off) |
+|---|---|---|
+| `audit_events` (02) | `occurred_at` | 24 months |
+| `invitations` (09) | `created_at` | per tenant data-retention setting |
+| `delivery_attempts` (09) | `attempted_at` | 13 months |
+| `responses` (10) | `started_at` | per tenant data-retention setting |
+| `answers` (10) | `started_at` (copied from the response) | follows `responses` |
+| `import_rows` (08) | `created_at` | 3 months |
+| `ai_usage` (15) | `occurred_at` | 24 months |
+
+Foreign keys **into** partitioned tables are supported by PostgreSQL 16 only when they reference the full key; where
+a child needs to reference a partitioned parent (e.g. `answers → responses`) the child carries the parent's partition
+key column.
+
+## 5. Phase 02 tables (specified)
+
+### 5.1 ERD
+
+```mermaid
+erDiagram
+    tenants ||--o{ tenant_modules : "enables"
+    tenants ||--o{ tenant_settings : "configures"
+    tenants ||--o{ tenant_feature_flags : "overrides"
+    feature_flags ||--o{ tenant_feature_flags : "is overridden by"
+    tenants |o--o{ audit_events : "scopes"
+    tenants |o--o{ outbox_messages : "scopes"
+
+    tenants {
+        bigint id PK
+        text public_id UK
+        citext slug UK
+        text name
+        text status "active | suspended | closed"
+        boolean sending_paused
+        text default_locale "cs | sk | de | hu | pl | en"
+        text timezone
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    tenant_modules {
+        bigint tenant_id PK,FK
+        bigint id PK
+        text module UK "with tenant_id"
+        boolean enabled
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    tenant_settings {
+        bigint tenant_id PK,FK
+        bigint id PK
+        text key UK "with tenant_id"
+        jsonb value
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    feature_flags {
+        bigint id PK
+        text key UK
+        text description
+        boolean default_enabled
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    tenant_feature_flags {
+        bigint tenant_id PK,FK
+        bigint id PK
+        bigint feature_flag_id FK
+        boolean enabled
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    audit_events {
+        bigint tenant_id "null = platform event"
+        bigint id PK
+        timestamptz occurred_at PK "partition key"
+        text actor_type
+        bigint actor_id
+        bigint impersonator_id
+        text action
+        text subject_type
+        bigint subject_id
+        text request_id
+        jsonb changes "no personal data"
+    }
+    outbox_messages {
+        bigint tenant_id "null = platform message"
+        bigint id PK
+        text event_type
+        jsonb payload "no personal data"
+        timestamptz occurred_at
+        timestamptz available_at
+        timestamptz published_at
+        integer attempts
+        text last_error
+    }
+    seed_runs {
+        bigint id PK
+        text seeder
+        text version
+        text checksum
+        text environment
+        timestamptz ran_at
+    }
+```
+
+### 5.2 Table notes
+
+| Table | Kind | Notes |
+|---|---|---|
+| `tenants` | root | Platform-created (DEC-004). RLS policy compares `id` (not `tenant_id`) with `app.tenant_id`, so the application sees only its own tenant row. `sending_paused` implements R1.7. |
+| `tenant_modules` | tenant | Which modules (package) a tenant has; capability = role ∩ package (R1.4) builds on it in Phase 04. Unique `(tenant_id, module)`. |
+| `tenant_settings` | tenant | Key/value settings; `value jsonb` validated by a typed settings DTO per key. Unique `(tenant_id, key)`. |
+| `feature_flags` | platform | Global flag definitions (e.g. future self-service sign-up, DEC-005). Unique `key`. |
+| `tenant_feature_flags` | tenant | Per-tenant override; unique `(tenant_id, feature_flag_id)`. |
+| `audit_events` | tenant + platform, partitioned | Append-only (no `update`/`delete` grants for `lumret_app`). `tenant_id` nullable for platform events; such rows are invisible under RLS. PK `(id, occurred_at)`, index `(tenant_id, occurred_at)`. Actor/subject are internal ids; `impersonator_id` set during impersonation (R1.6). |
+| `outbox_messages` | tenant + platform | Written in the same transaction as the domain change; published by a `lumret_platform` job with `for update skip locked`; idempotent consumers. Index on `(published_at, available_at)` for unpublished rows. |
+| `seed_runs` | platform | Records each seeder run; unique `(seeder, version)` makes the reference-data seeder idempotent (02-T6). |
+
+Nullable `tenant_id` in `audit_events` and `outbox_messages` is a deliberate exception to "`tenant_id not null`":
+both tables also carry platform-level records. The CI check (02-T3) lists them as known exceptions; RLS still applies.
+
+## 6. Logical model of later phases (entity level)
+
+Each module owns its tables; other modules access them only through the module's application services (ARCHITECTURE §4).
+All entities below are tenant-owned unless marked *platform*. ⧗ = partitioned.
+
+| Module (phase) | Entities |
+|---|---|
+| Identity (03) | users *platform* (one person, e-mail `citext` unique), password_resets *platform*, sessions, mfa_factors |
+| Tenancy & authorization (04) | packages *platform*, package_capabilities *platform*, roles, role_capabilities, memberships (user ↔ tenant, role), impersonation_sessions |
+| Administration (05) | invitations_to_join, api_clients (hashed secrets), sms_channels, sending_pauses (history of `tenants.sending_paused`) |
+| Visibility (06) | divisions (tree: `parent_id` + materialised path), membership_divisions, visibility_policies, visibility_policy_rules |
+| Surveys (07) | touchpoints, surveys, survey_versions (`definition jsonb`, immutable once published), custom_fields, field_options, languages, message_templates, channel_settings, reminder_schedules |
+| Respondents & imports (08) | respondents (encrypted personal data + blind indexes; unique `(tenant_id, email_bidx)`), respondent_field_values, imports (idempotency key unique per tenant, R3.5), import_rows ⧗, blocking_rules |
+| Delivery (09) | survey_requests, invitations ⧗ (unique `(tenant_id, survey_request_id)`, R4.1), delivery_attempts ⧗ (unique `(invitation_id, kind, attempt_no)`), rejections, unsubscribes, campaigns |
+| Runtime / Responses (10) | responses ⧗ (one per invitation; QR/link responses without invitation), answers ⧗, response_edits (audited, R5.8) |
+| Reporting (11) | metric_rollups_daily (incremental), reports, dashboards, dashboard_widgets, goals, exports |
+| Cases (12) | cases, case_rules, case_events, case_comments, case_tags, rotation_pools, delegations, case_notifications (unique per case+rule+window, R6.5) |
+| Reviews (13) | review_sources, reviews, review_sync_runs |
+| Terminals / Widgets (14) | terminals (device keys hashed), widget_sites (site keys, allowed origins) |
+| AI (15) | ai_artifacts (`spec jsonb`), ai_tags, response_ai_tags, ai_usage ⧗, ai_budgets |
+| Notifications (16) | report_schedules, report_links (signed, expiring), wallboards |
+| Protocols / Content / Client extensions (17) | protocols, protocol_items; wiki_pages *platform*, news *platform*, release_notes *platform*; extension-specific tables behind capabilities |
+
+Key relationships (all composite on `tenant_id`):
+
+```mermaid
+erDiagram
+    tenants ||--o{ memberships : ""
+    users ||--o{ memberships : ""
+    memberships }o--|| roles : ""
+    tenants ||--o{ divisions : ""
+    divisions ||--o{ divisions : "parent"
+    tenants ||--o{ touchpoints : ""
+    touchpoints ||--o{ surveys : ""
+    surveys ||--o{ survey_versions : ""
+    tenants ||--o{ respondents : ""
+    imports ||--o{ import_rows : ""
+    import_rows |o--o| survey_requests : "creates"
+    respondents ||--o{ survey_requests : ""
+    survey_requests ||--o| invitations : "at most one (R4.1)"
+    invitations ||--o{ delivery_attempts : ""
+    invitations |o--o| responses : ""
+    survey_versions ||--o{ responses : ""
+    responses ||--o{ answers : ""
+    responses |o--o{ cases : ""
+```
+
+## 7. Open points
+
+- BLK-001: case-insensitive comparison semantics (R3.1) and collation for Czech sorting (R8.3) — affects `citext` vs. ICU nondeterministic collations.
+- Retention periods in §4 are proposals; owner sign-off with the data-retention settings (Phase 08/18).
+- Encryption key management (envelope keys, rotation) is designed with the respondent store (Phase 08); hosting/KMS is BLK-003-related.

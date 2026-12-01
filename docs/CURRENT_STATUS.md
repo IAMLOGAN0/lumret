@@ -1,14 +1,14 @@
 # Current status
 
-_Last updated: 2026-12-01 · by: Claude Code session 4 (CI re-run verified green, Phase 01 acceptance complete — awaiting owner approval)_
+_Last updated: 2026-12-01 · by: Claude Code session 4 (Phase 01 complete; Phase 02 started with owner approval, DEC-013)_
 
 | Item | Value |
 |---|---|
-| Current phase | **01 — Technical foundation** (`[~]` — all tasks and acceptance criteria verified; awaiting owner approval, merge into `main` and tag `phase-01-complete`) |
-| Previous phase | 00 — `[x]` APPROVED by owner 2026-11-29, tag `phase-00-complete` → `ff7755b` |
-| Current task | Phase 01 boundary: owner approval → merge `phase/01-technical-foundation` into `main` (history kept), CI green on `main`, tag `phase-01-complete`. Phase 02 not started. |
+| Current phase | **02 — Database foundation & seed framework** (`[~]`, file `docs/phases/PHASE-02.md`) |
+| Previous phase | 01 — all tasks and acceptance criteria verified (CI run 46694636521 green); owner approved Phase 02 on 2026-12-01; **merge into `main` + tag `phase-01-complete` deferred** (DEC-013). Phase 00 `[x]`, tag `phase-00-complete` → `ff7755b` |
+| Current task | 02-T2 migration conventions (02-T1 `[x]`) |
 | Application code | empty production-shaped skeleton (backend, frontend, runtime, API contract, images, CI); no business features |
-| Branch | `phase/01-technical-foundation` (from `main` @ `b925a16`); pushed to `origin` |
+| Branch | `phase/02-database-foundation` (from `phase/01-technical-foundation` @ `191d015`); Phase 01 branch pushed to `origin` |
 | Latest verified commit | see DEVELOPER_HANDOVER.md §5 |
 | Verification | `scripts/verify.sh` — result in DEVELOPER_HANDOVER.md §6 |
 | Local infrastructure | defined in `infra/docker/compose.yml` (PostgreSQL 16, Redis 7, SeaweedFS S3, Mailpit + app profile); **stopped** on the developer's Linux machine (`dev.sh down` 2026-12-01; data volumes kept; `dev.sh up` to start) |
