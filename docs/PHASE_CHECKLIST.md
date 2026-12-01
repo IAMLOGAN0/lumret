@@ -8,8 +8,8 @@ Status: `[ ] Not started` · `[~] In progress` · `[x] Completed` · `[!] Blocke
 | Status | Phase | Name | Tasks | Features | Approval / checkpoint |
 |---|---|---|---|---|---|
 | [x] | [00](phases/PHASE-00.md) | Project foundation & documentation system | 8 | 0 | APPROVED by owner 2026-11-29 · tag `phase-00-complete` → `ff7755b` |
-| [~] | [01](phases/PHASE-01.md) | Technical foundation | 9 | 1 | started 2026-11-29 on `phase/01-technical-foundation` |
-| [~] | [02](phases/PHASE-02.md) | Database foundation & seed framework | 9 | 1 | started 2026-12-01 on `phase/02-database-foundation` (owner approval; Phase 01 merge/tag deferred, DEC-013) |
+| [x] | [01](phases/PHASE-01.md) | Technical foundation | 9 | 1 | APPROVED by owner 2026-12-01 (DEC-013) · merged into `main` `1cad36f` · tag `phase-01-complete` → `1cad36f` |
+| [~] | [02](phases/PHASE-02.md) | Database foundation & seed framework | 9 | 1 | started 2026-12-01 on `phase/02-database-foundation` (owner approval, DEC-013) |
 | [ ] | [03](phases/PHASE-03.md) | Identity: registration & authentication | 8 | 7 | — |
 | [ ] | [04](phases/PHASE-04.md) | Multi-tenancy & authorization core | 8 | 4 | — |
 | [ ] | [05](phases/PHASE-05.md) | Platform & tenant administration | 10 | 20 | — |

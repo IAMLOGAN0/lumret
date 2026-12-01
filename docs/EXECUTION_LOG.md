@@ -182,3 +182,9 @@ decisions · open issues. Never edit past entries; correct them with a new entry
 - Design choices recorded in the model: `text + check` instead of PostgreSQL enums; `tenants` RLS on `id`; nullable `tenant_id` only in `audit_events`/`outbox_messages` (platform records), listed as known exceptions for the 02-T3 check; `tenant_feature_flags` added next to `feature_flags` for per-tenant overrides.
 - `scripts/verify.sh` requires `docs/DATA_MODEL.md` (22 → 23 required files). Negative test: file moved away → `[FAIL] missing or empty: docs/DATA_MODEL.md`, `RESULT: FAIL`; restored → `RESULT: PASS (1 warning(s))`.
 - **02-T1 → `[x]`.**
+
+## 2026-12-02 · Claude Code session 4 · Phase 01 checkpoint
+- After 02-T1 was merged, `bash scripts/verify.sh` → `[FAIL] 2 phases in progress (max 1)` (Phase 01 `[~]` pending checkpoint, Phase 02 `[~]`). The check was not changed. Owner asked: merge+tag now / new state / pause Phase 02 → **"Merge + tag Phase 01 now"** (DEC-014).
+- `main` = `origin/main` = `b925a16` → `git merge --no-ff phase/01-technical-foundation` → `1cad36f`; `git diff main phase/01-technical-foundation` empty (tree = CI-verified `191d015`). Annotated tag `phase-01-complete` → `1cad36f`. `verify.sh` on `main` → `PASS (1 warning)`.
+- `main` merged into `phase/02-database-foundation` (`8acc217`). PHASE_CHECKLIST: Phase 01 `[x]`.
+- Not pushed: `main` and the tag wait for the owner's push authorization; "CI green on `main`" is confirmed after that push.

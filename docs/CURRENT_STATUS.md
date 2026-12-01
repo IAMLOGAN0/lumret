@@ -5,7 +5,7 @@ _Last updated: 2026-12-01 · by: Claude Code session 4 (Phase 01 complete; Phase
 | Item | Value |
 |---|---|
 | Current phase | **02 — Database foundation & seed framework** (`[~]`, file `docs/phases/PHASE-02.md`) |
-| Previous phase | 01 — all tasks and acceptance criteria verified (CI run 46694636521 green); owner approved Phase 02 on 2026-12-01; **merge into `main` + tag `phase-01-complete` deferred** (DEC-013). Phase 00 `[x]`, tag `phase-00-complete` → `ff7755b` |
+| Previous phase | 01 — all tasks and acceptance criteria verified (CI run 46694636521 green); owner approved Phase 02 on 2026-12-01; merged into `main` as `1cad36f`, tag `phase-01-complete` → `1cad36f` (2026-12-02, local; push of `main` + tag pending owner authorization). Phase 00 `[x]`, tag `phase-00-complete` → `ff7755b` |
 | Current task | 02-T2 migration conventions (02-T1 `[x]`) |
 | Application code | empty production-shaped skeleton (backend, frontend, runtime, API contract, images, CI); no business features |
 | Branch | `phase/02-database-foundation` (from `phase/01-technical-foundation` @ `191d015`); Phase 01 branch pushed to `origin` |
