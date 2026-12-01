@@ -1,0 +1,28 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Kernel\Database\Conventions;
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+/**
+ * Conventions: docs/DATA_MODEL.md §1 and §8. Tenant-owned table → Conventions::tenantKeys();
+ * platform table → Conventions::identity() + primary('id'). Reversible; never edited after merge.
+ */
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('{{ table }}', function (Blueprint $table): void {
+            Conventions::tenantKeys($table);
+            Conventions::timestamps($table);
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('{{ table }}');
+    }
+};
