@@ -1,6 +1,6 @@
 # Phase 02 — Database foundation & seed framework
 
-**Phase status:** `[ ] Not started` · Estimate: L (2–3 weeks)
+**Phase status:** `[~] In progress` (started 2026-12-01 on `phase/02-database-foundation`, branched from `phase/01-technical-foundation` @ `191d015`; owner approval quoted in EXECUTION_LOG 2026-12-01) · Estimate: L (2–3 weeks)
 
 ## 1. Objective
 PostgreSQL foundation: conventions, roles, row-level security, partitioning, audit/outbox, seed framework with demo tenants, data-integrity suite, backups — proven on synthetic volume.
@@ -19,7 +19,10 @@ No product features; platform/process work only.
 ## 5. Tasks
 Status: `[ ]` not started · `[~]` in progress · `[x]` completed (verified) · `[!]` blocked (see BLOCKERS.md)
 
-- [ ] 02-T1 Logical data model and ERD v1 (docs/ARCHITECTURE §6 principles)
+- [x] 02-T1 Logical data model and ERD v1 (docs/ARCHITECTURE §6 principles)
+  - Tests: verify.sh requires `docs/DATA_MODEL.md` (negative test: file removed → FAIL). Rules marked **[checked]** in the model are enforced by 02-T3 (RLS check) and 02-T7 (integrity suite).
+  - Files: `docs/DATA_MODEL.md` (naming/types, roles, RLS template, partitioning plan, Phase 02 tables + ERD, entity-level model of later phases), `docs/ARCHITECTURE.md` §6 link, `scripts/verify.sh`.
+  - Evidence (2026-12-01): verify.sh `PASS (1 warning)`; with the file removed `[FAIL] missing or empty: docs/DATA_MODEL.md`.
 - [ ] 02-T2 Migration conventions: reversible, expand/contract, `tenant_id` + composite FKs, check constraints, case-insensitive keys
 - [ ] 02-T3 Roles and RLS: `SET LOCAL app.tenant_id` per transaction; CI check that every tenant table has RLS
 - [ ] 02-T4 Core tables: tenants, tenant_modules, tenant_settings, audit_events (partitioned), outbox, feature_flags, seed_runs

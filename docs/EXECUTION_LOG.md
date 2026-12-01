@@ -171,3 +171,14 @@ decisions · open issues. Never edit past entries; correct them with a new entry
 - Stack: `bash scripts/dev.sh up` → 8 containers, "Nothing to migrate", smoke `/health/ready` 200, app shell + bundle 200; then `bash scripts/dev.sh down` on the owner's request.
 - `bash scripts/verify.sh` → `RESULT: PASS (1 warning(s))` (no `.forbidden-terms.local`).
 - Phase boundary: not merged, not tagged — owner approval required. Phase 02 not started.
+
+## 2026-12-01 · Claude Code session 4 · Phase 02 started — owner approval
+- Owner: *"we marge later start Phase 02."* — asked whether this is the owner's approval for the exception (start before the Phase 01 merge/tag) → answered **"Yes, owner approves"**. Recorded as DEC-013.
+- `git checkout -b phase/02-database-foundation phase/01-technical-foundation` → `git rev-list --count phase/01-technical-foundation..HEAD` = 0. Phase 01 merge into `main` and tag `phase-01-complete` deferred (owed).
+
+## 2026-12-01 · Claude Code session 4 · 02-T1 Logical data model and ERD v1
+- Task branch `phase/02/t1-data-model` from `phase/02-database-foundation` (`rev-list --count` = 0).
+- `docs/DATA_MODEL.md`: naming and type rules, four database roles (owner/app/platform/readonly), RLS template (`force`, policy on `nullif(current_setting('app.tenant_id', true), '')::bigint` → zero rows without context), monthly partitioning plan with retention proposals, Phase 02 tables column-level + Mermaid ERD (tenants, tenant_modules, tenant_settings, feature_flags, tenant_feature_flags, audit_events ⧗, outbox_messages, seed_runs), entity-level model of all later modules, open points (BLK-001 collation, retention sign-off, key management).
+- Design choices recorded in the model: `text + check` instead of PostgreSQL enums; `tenants` RLS on `id`; nullable `tenant_id` only in `audit_events`/`outbox_messages` (platform records), listed as known exceptions for the 02-T3 check; `tenant_feature_flags` added next to `feature_flags` for per-tenant overrides.
+- `scripts/verify.sh` requires `docs/DATA_MODEL.md` (22 → 23 required files). Negative test: file moved away → `[FAIL] missing or empty: docs/DATA_MODEL.md`, `RESULT: FAIL`; restored → `RESULT: PASS (1 warning(s))`.
+- **02-T1 → `[x]`.**

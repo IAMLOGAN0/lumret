@@ -14,7 +14,7 @@ echo "1. Required documents"
 required="CLAUDE.md README.md .gitignore .env.example docs/PROJECT_OVERVIEW.md docs/ARCHITECTURE.md docs/DEVELOPMENT_RULES.md
 docs/MASTER_ROADMAP.md docs/PHASE_CHECKLIST.md docs/FEATURE_CHECKLIST.md docs/DEPENDENCIES.md docs/CURRENT_STATUS.md
 docs/DEVELOPER_HANDOVER.md docs/EXECUTION_LOG.md docs/DECISIONS_LOG.md docs/BLOCKERS.md docs/TESTING_STRATEGY.md
-docs/QUALITY_CHECKLIST.md docs/requirements/BUSINESS_RULES.md docs/requirements/INTEGRATIONS.md infra/docker/compose.yml"
+docs/QUALITY_CHECKLIST.md docs/DATA_MODEL.md docs/requirements/BUSINESS_RULES.md docs/requirements/INTEGRATIONS.md infra/docker/compose.yml"
 missing=0
 for f in $required; do
   if [ ! -s "$f" ]; then bad "missing or empty: $f"; missing=1; fi
