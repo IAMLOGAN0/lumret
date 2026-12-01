@@ -162,3 +162,12 @@ decisions · open issues. Never edit past entries; correct them with a new entry
 - Push of `121f671` required to re-run `ci.yml` on GitHub: the new developer's GitHub account has `push: false` on `origin` (`git push --dry-run` → 403). No workaround used (no fork or other remote — that would publish the repository elsewhere). 01-T7 and acceptance criterion 2 stay `[~]`/`[ ]`; BLK-010 re-opened.
 - Phase 01 not complete → no merge into `main`, no tag, no approval request. Phase 02 not started.
 - DEVELOPER_HANDOVER §A, CURRENT_STATUS, PHASE-01, BLOCKERS updated. `bash scripts/verify.sh` → `RESULT: PASS (1 warning(s))` (no `.forbidden-terms.local`).
+
+## 2026-12-01 · Claude Code session 4 · Phase 01 — 01-T7 CI re-run verified, acceptance criterion 2
+**Discrepancies found (also in DEVELOPER_HANDOVER)**: the branch was already pushed (`origin/phase/01-technical-foundation` = `89e6e98` = local HEAD; `git fetch` → 0/0 ahead/behind) and the account has `push: true` — BLK-010 resolved outside the sessions. The handover's "9 jobs" is a miscount: `ci.yml` has 8 jobs.
+- `gh run list` → run **46694636521**, `ci`, push of `89e6e98` (2026-12-01 16:43 UTC, 2m13s) → **success**. `gh run view` per job: public runtime, frontend, secret scan (gitleaks), repository verification, API contract lint, workflow lint (actionlint), backend (pint, phpstan, tests, audit), container images → all `success` (images job ran on GitHub for the first time).
+- Blocking check: `grep -nE "continue-on-error|always\(\)|\|\| true" .github/workflows/*.yml` → no match.
+- **01-T7 → `[x]`; acceptance criterion 2 → `[x]`; BLK-010 closed.** All Phase 01 tasks and acceptance criteria verified.
+- Stack: `bash scripts/dev.sh up` → 8 containers, "Nothing to migrate", smoke `/health/ready` 200, app shell + bundle 200; then `bash scripts/dev.sh down` on the owner's request.
+- `bash scripts/verify.sh` → `RESULT: PASS (1 warning(s))` (no `.forbidden-terms.local`).
+- Phase boundary: not merged, not tagged — owner approval required. Phase 02 not started.
