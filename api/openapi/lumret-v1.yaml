@@ -1,0 +1,154 @@
+openapi: 3.1.0
+info:
+  title: LUMRET API
+  version: 0.1.0
+  summary: Multi-tenant customer-feedback platform — API contract (source of truth).
+  description: |
+    Spec-first contract for all LUMRET HTTP interfaces. Staff API under `/api/v1`, public runtime under `/public/v1`,
+    import API under `/import/v1`, mobile API under `/api/mobile/v1`; operational probes under `/health`.
+
+    Errors are RFC 9457 problem details (`application/problem+json`). Every response carries `X-Request-Id`.
+  license:
+    name: Proprietary
+    url: https://lumret.test/licence
+servers:
+  - url: /
+    description: Same origin as the client (local, staging and production use identical paths)
+tags:
+  - name: health
+    description: Liveness and readiness probes for orchestrators and load balancers.
+security: []
+paths:
+  /health/live:
+    get:
+      tags: [health]
+      operationId: getLiveness
+      summary: Liveness probe
+      description: Answers when the process runs. Touches no dependency.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+      responses:
+        '200':
+          description: The process is alive.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/X-Request-Id'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Liveness'
+  /health/ready:
+    get:
+      tags: [health]
+      operationId: getReadiness
+      summary: Readiness probe
+      description: Answers 200 only when every dependency needed to serve traffic (database, Redis) is usable.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+      responses:
+        '200':
+          description: All dependencies are usable.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/X-Request-Id'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Readiness'
+        '503':
+          description: At least one dependency is failing. Only check names and states are reported.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/X-Request-Id'
+            Retry-After:
+              description: Seconds after which the client may retry.
+              schema:
+                type: string
+                pattern: '^[0-9]+$'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ReadinessProblem'
+components:
+  parameters:
+    RequestId:
+      name: X-Request-Id
+      in: header
+      required: false
+      description: Optional client correlation id. Accepted if it matches the pattern; otherwise the server generates one.
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9-]{8,64}$'
+  headers:
+    X-Request-Id:
+      description: Correlation id of this request (inbound value if well-formed, else a server-generated ULID).
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9-]{8,64}$'
+  schemas:
+    CheckState:
+      type: string
+      enum: [ok, failing]
+    Liveness:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+    Readiness:
+      type: object
+      additionalProperties: false
+      required: [status, checks]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        checks:
+          $ref: '#/components/schemas/Checks'
+    Checks:
+      type: object
+      additionalProperties: false
+      required: [database, redis]
+      properties:
+        database:
+          $ref: '#/components/schemas/CheckState'
+        redis:
+          $ref: '#/components/schemas/CheckState'
+    Problem:
+      type: object
+      description: RFC 9457 problem details.
+      required: [type, title, status]
+      properties:
+        type:
+          type: string
+          description: '`about:blank` for plain HTTP errors or a `urn:lumret:problem:*` identifier.'
+        title:
+          type: string
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        detail:
+          type: string
+        instance:
+          type: string
+          pattern: '^urn:lumret:request:[A-Za-z0-9-]{8,64}$'
+        request_id:
+          type: string
+          pattern: '^[A-Za-z0-9-]{8,64}$'
+    ReadinessProblem:
+      allOf:
+        - $ref: '#/components/schemas/Problem'
+        - type: object
+          required: [checks]
+          properties:
+            type:
+              enum: [urn:lumret:problem:dependency-unavailable]
+            status:
+              enum: [503]
+            checks:
+              $ref: '#/components/schemas/Checks'

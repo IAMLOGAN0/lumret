@@ -8,40 +8,56 @@ incomplete or unverified, never as done.
 
 ## A. Latest handover report
 
-**Date:** 2026-11-29 · **Developer:** Claude Code session (for the project owner) · **Session goal:** Phase 00 project foundation
+**Date:** 2026-12-01 · **Developer:** Claude Code session 4 (same Linux machine as session 3, for the project owner) · **Session goal:** finish Phase 01 (acceptance criterion 2 "CI green") without starting Phase 02
 
-1. **Current phase and task** — Phase 00, all tasks 00-T1…00-T8 done; phase **awaiting owner approval**. No Phase 01 work started.
-2. **Completed tasks (verified)**
-   - 00-T1 repository (`git init -b main`), `.gitignore` (excludes `.env`, keys, `.forbidden-terms.local`), `.gitattributes`, `.editorconfig`, `.env.example` (no values).
-   - 00-T2 `infra/docker/compose.yml` (PostgreSQL 16, Redis 7, MinIO, Mailpit; own network `lumret_dev`, volumes `lumret_*`, ports on 127.0.0.1).
-   - 00-T3 documentation system (16 required documents + requirements).
-   - 00-T4 22 phase specifications (00–20 + P12) with 164 tasks/gates.
-   - 00-T5 `docs/requirements/BUSINESS_RULES.md`, `docs/requirements/INTEGRATIONS.md`.
-   - 00-T6 `scripts/verify.sh`, `scripts/handover-snapshot.sh`, `.github/workflows/verify.yml`.
-   - 00-T7 verification run (results in item 6). A defect in the first version of the independence scan was found and fixed in this session: Git Bash `grep -w -F -i` crashed and the crash was counted as "not found"; the scan now uses a regex word boundary, treats any grep exit code other than 0/1 as a failure, and was proven with a negative test.
-   - 00-T8 initial commit (item 5).
-3. **Incomplete / unverified**
-   - Compose configuration **validated** (`docker compose config`), but the services were **never started**: the Docker engine was not running on this machine (BLK-005).
-   - CI workflow **never executed**: no remote repository (BLK-010).
-   - DEC-005 (self-service sign-up not required for launch) awaits owner confirmation.
-4. **Files and modules changed** — all files in the repository are new in this session (see `git show --stat` of the commits in item 5).
-5. **Git** — branch `main`; commits: `095be2f83e107066e3080f2a040f85921d9814c5` "chore: establish LUMRET project foundation and documentation system" (48 files) — latest **verified** commit; this handover update is committed on top of it as a docs-only commit; no tags; no remote; nothing pushed.
-6. **Tests executed and actual results** — `bash scripts/verify.sh` → `RESULT: PASS (0 warning(s))` (sections 1–7 all PASS: 21 required files, 22 phase files with 10 sections each, 1 phase in progress, 220 unique features, no secrets/.env, independence scan 24 terms clean — proven by a negative test, compose configuration valid). No application tests exist (no application code yet).
-7. **Known bugs and blockers** — no known bugs. Blockers BLK-001…BLK-010 in docs/BLOCKERS.md.
-8. **Technical decisions made** — DEC-001…DEC-010 (docs/DECISIONS_LOG.md); DEC-010 (local ports/volume names) taken in this session.
-9. **Environment or setup changes** — new folder for this repository only. An untracked local file `.forbidden-terms.local` (independence scan terms, owner-maintained) exists on this machine and is intentionally not committed; a new developer receives it from the owner or creates their own. No other project or system was touched.
-10. **Exact next recommended task** — After the owner approves Phase 00: start Phase 01 with **01-T1** (scaffold `backend/`, branch `phase/01-technical-foundation` from `main`). Before that, resolve BLK-005 (start Docker) and decide BLK-010 (remote).
+1. **Current phase and task** — Phase **01 Technical foundation** on branch `phase/01-technical-foundation`: **all 9 tasks `[x]`, all 4 acceptance criteria `[x]`**. Remaining boundary steps need the owner: approval → merge into `main` → CI green on `main` → tag `phase-01-complete`. Phase stays `[~]` in PHASE_CHECKLIST until then. Phase 02 **not started**.
+2. **Completed tasks (verified, with evidence in EXECUTION_LOG 2026-12-01)**
+   - **01-T7 / acceptance criterion 2 `[x]`**: GitHub run **46694636521** (push of `89e6e98`, 2026-12-01 16:43 UTC) → success, **8/8 jobs green** incl. `container images` (first time on GitHub) and backend (pint, phpstan, Pest, audit). The earlier failure (46273463901) is fixed by `3da24ea`. `ci.yml` has no `continue-on-error`, `always()` or `|| true` → every gate blocks.
+   - Session 3 work (01-T9, criterion 1, fresh-clone fixes `e122e13`, `3da24ea`) unchanged — see EXECUTION_LOG 2026-11-30.
+3. **Incomplete / unverified tasks**
+   - Phase boundary (owner approval, merge into `main`, CI on `main`, tag) — not done; waits for the owner's explicit YES / APPROVED.
+   - F-008 stays `[~]` (per-user persistence Phase 03; design switch → BLK-011, owner decision). Translations cs/sk/de/hu/pl are drafts (native review needed before release).
+   - Independence scan not executed: `.forbidden-terms.local` not yet received from the owner (verify.sh warning).
+4. **Files and modules changed (this session)** — docs only: `DEVELOPER_HANDOVER.md`, `CURRENT_STATUS.md`, `EXECUTION_LOG.md`, `BLOCKERS.md` (BLK-010 closed), `phases/PHASE-01.md` (01-T7 `[x]`, criterion 2 `[x]`). No code changes.
+5. **Git** — branch `phase/01-technical-foundation`; latest code state `121f671`; `89e6e98` (handover docs) was already on `origin` at session start (pushed outside this session) and is the commit CI verified; this session's docs commit follows it. `main` = `b925a16`, tag `phase-00-complete` → `ff7755b`. Phase 01 not merged, no `phase-01-complete` tag (requires owner approval).
+6. **Tests executed and actual results (this session)**
+   - `gh run view 46694636521` → `headSha 89e6e98…`, conclusion `success`; jobs: public runtime, frontend, secret scan, repository verification, API contract lint, workflow lint, backend, container images — all `success`.
+   - `gh api repos/<origin>` → `push: true`.
+   - `bash scripts/dev.sh up` → all 8 containers up, migrations "Nothing to migrate", smoke `/health/ready` 200 `{"database":"ok","redis":"ok"}`, app shell + bundle 200.
+   - `bash scripts/verify.sh` → `RESULT: PASS (1 warning(s))` — warning: no `.forbidden-terms.local`.
+7. **Known bugs and blockers** — no known open bugs. BLK-010 **closed**. Open: BLK-001…004, 006…009 (later phases), BLK-011 (F-008 design switch decision).
+8. **Technical decisions made** — none.
+9. **Environment or setup changes** — none. LUMRET stack **stopped** (`bash scripts/dev.sh down`; data volumes kept). Linux, Docker 29.10.0, Compose v5.8.0, Node 24.15.0.
+10. **Exact next recommended task**
+    1. Ask the owner: *"Phase 01 is complete. All required acceptance criteria have passed. Do you approve proceeding to Phase 02?"* (mention the open owner items: BLK-011 for F-008, `.forbidden-terms.local`).
+    2. After an explicit YES / APPROVED (quote it in EXECUTION_LOG): `git checkout main && git merge --no-ff phase/01-technical-foundation`, push `main` (authorized push), confirm the `ci` and `verify` runs on `main` are green, then `git tag -a phase-01-complete -m "..."` and push the tag. Set Phase 01 `[x]` in PHASE_CHECKLIST.
+    3. Only then create `phase/02-<slug>` from `main` and start Phase 02 (`docs/phases/PHASE-02.md`).
 11. **Commands to verify the current project**
     ```bash
-    git status && git branch --show-current && git log --oneline -10
+    git fetch && git checkout phase/01-technical-foundation
+    git status && git log --oneline -15
     bash scripts/verify.sh
+    bash scripts/dev.sh setup     # first time: .env, images, dependencies, stack, migrations, smoke test
+    bash scripts/dev.sh check     # every local CI gate
+    bash scripts/dev.sh smoke     # stack is up: /health/ready 200 + app shell
+    gh run list --branch phase/01-technical-foundation --limit 5
     bash scripts/handover-snapshot.sh
-    # optional, Docker running:
-    LUMRET_DB_PASSWORD=x LUMRET_S3_ROOT_PASSWORD=x docker compose -f infra/docker/compose.yml config --quiet && echo ok
     ```
 
-### Discrepancies found at session start
-None (new repository).
+### Discrepancies found at session start (session 4, 2026-12-01)
+- Handover §3/§5/§7 said the branch was not pushed (403) and BLK-010 open; actually `origin/phase/01-technical-foundation` = `89e6e98` (= local HEAD) and the account now has `push: true`. The push happened outside the sessions; CI run 46694636521 was already finished and green.
+- Handover §10 expected "all 9 jobs"; `ci.yml` defines **8** jobs (repository, workflow-lint, secret-scan, backend, frontend, runtime, openapi, images). The "9" was a miscount; all 8 ran.
+
+### Discrepancies found at session start (session 3, 2026-11-30, fresh clone on a new machine)
+- First GitHub CI run 46273463901 (push of `9b4f394`) **failed** in the backend job: 2 of 67 Pest tests (`RuntimeShellTest`, "Please provide a valid cache path"); images job skipped. §3/§6 above said the run was unchecked and Pest 67 passed.
+- Cause: `backend/storage/framework/{cache/data,sessions,testing,views}` are not tracked (root `.gitignore` ignores them; the excepted `.gitkeep` was never committed). Local runs passed only because the previous machine had the ignored folders.
+- The GitHub account on the new developer's machine has no push permission on `origin` (403) → BLK-010 re-opened.
+- `.forbidden-terms.local` not yet received → verify.sh `PASS (1 warning)`.
+
+### Discrepancies found at session start (session 2)
+- The owner reported Docker Desktop as running; the engine was not reachable (WSL distro stopped). Started by the session; BLK-005 then closed with evidence.
+- The owner's message contained the unfilled template text for the remote URL → treated as "stay local". Later in the session a remote `origin` appeared (configured outside this session) and the owner authorized the push.
+- The Git status snapshot given to the session showed no commits; the actual repository had `095be2f` and `ff7755b`, matching this file. No conflict with the code.
 
 ---
 

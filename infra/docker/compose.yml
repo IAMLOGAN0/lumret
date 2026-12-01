@@ -1,9 +1,76 @@
-# LUMRET local development infrastructure (no application containers yet — added in Phase 01).
-# Independent project: own network, own named volumes, ports bound to 127.0.0.1 only.
-# Usage: docker compose --env-file .env -f infra/docker/compose.yml up -d
+# LUMRET local environment. Independent project: own network, own named volumes, ports bound to 127.0.0.1 only.
+# Infrastructure only:   docker compose --env-file .env -f infra/docker/compose.yml up -d
+# With the application:  docker compose --env-file .env -f infra/docker/compose.yml --profile app up -d --build
+#                        → http://127.0.0.1:58080 (SPA, /health/ready, /api)
 name: lumret
 
+# Shared configuration of the application containers (api, worker, scheduler). Secrets come from .env only.
+x-app: &app
+  restart: unless-stopped
+  networks: [lumret]
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_healthy }
+  environment:
+    APP_NAME: LUMRET
+    APP_ENV: ${LUMRET_APP_ENV:-local}
+    APP_DEBUG: ${LUMRET_APP_DEBUG:-false}
+    APP_KEY: ${LUMRET_APP_KEY:-}
+    APP_URL: http://127.0.0.1:${LUMRET_WEB_PORT:-58080}
+    LOG_CHANNEL: json
+    LOG_LEVEL: ${LUMRET_LOG_LEVEL:-info}
+    DB_CONNECTION: pgsql
+    DB_HOST: postgres
+    DB_PORT: "5432"
+    DB_DATABASE: ${LUMRET_DB_NAME:-lumret}
+    DB_USERNAME: ${LUMRET_DB_USER:-lumret_owner}
+    DB_PASSWORD: ${LUMRET_DB_PASSWORD:?set LUMRET_DB_PASSWORD in .env}
+    REDIS_HOST: redis
+    REDIS_PORT: "6379"
+    CACHE_STORE: redis
+    QUEUE_CONNECTION: redis
+    SESSION_DRIVER: redis
+    FILESYSTEM_DISK: s3
+    AWS_ACCESS_KEY_ID: ${LUMRET_S3_ROOT_USER:-lumret}
+    AWS_SECRET_ACCESS_KEY: ${LUMRET_S3_ROOT_PASSWORD:?set LUMRET_S3_ROOT_PASSWORD in .env}
+    AWS_DEFAULT_REGION: us-east-1
+    AWS_BUCKET: lumret-local
+    AWS_ENDPOINT: http://object-storage:8333
+    AWS_USE_PATH_STYLE_ENDPOINT: "true"
+    MAIL_MAILER: smtp
+    MAIL_HOST: mail
+    MAIL_PORT: "1025"
+
 services:
+  api:
+    <<: *app
+    profiles: [app]
+    build: { context: ../.., dockerfile: infra/docker/php/Dockerfile, target: api }
+    image: lumret-api:local
+
+  worker:
+    <<: *app
+    profiles: [app]
+    build: { context: ../.., dockerfile: infra/docker/php/Dockerfile, target: worker }
+    image: lumret-worker:local
+
+  scheduler:
+    <<: *app
+    profiles: [app]
+    build: { context: ../.., dockerfile: infra/docker/php/Dockerfile, target: scheduler }
+    image: lumret-scheduler:local
+
+  web:
+    profiles: [app]
+    build: { context: ../.., dockerfile: infra/docker/nginx/Dockerfile, target: web }
+    image: lumret-web:local
+    restart: unless-stopped
+    depends_on:
+      api: { condition: service_healthy }
+    ports:
+      - "127.0.0.1:${LUMRET_WEB_PORT:-58080}:8080"
+    networks: [lumret]
+
   postgres:
     image: postgres:16-alpine
     environment:
@@ -14,6 +81,7 @@ services:
       - "127.0.0.1:${LUMRET_DB_PORT:-55432}:5432"
     volumes:
       - lumret_pgdata:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${LUMRET_DB_USER:-lumret_owner} -d ${LUMRET_DB_NAME:-lumret}"]
       interval: 5s
@@ -33,21 +101,23 @@ services:
       retries: 20
     networks: [lumret]
 
+  # S3-compatible storage (DEC-011): SeaweedFS "mini" (master + volume + filer + S3 gateway in one process).
+  # Credentials come from the AWS_* variables below; anonymous requests are denied (verified: HTTP 403).
+  # The admin UI is not published.
   object-storage:
-    image: minio/minio:latest
-    command: ["server", "/data", "--console-address", ":9001"]
+    image: chrislusf/seaweedfs:4.55
+    command: ["mini", "-dir=/data", "-ip.bind=0.0.0.0"]
     environment:
-      MINIO_ROOT_USER: ${LUMRET_S3_ROOT_USER:-lumret}
-      MINIO_ROOT_PASSWORD: ${LUMRET_S3_ROOT_PASSWORD:?set LUMRET_S3_ROOT_PASSWORD in .env}
+      AWS_ACCESS_KEY_ID: ${LUMRET_S3_ROOT_USER:-lumret}
+      AWS_SECRET_ACCESS_KEY: ${LUMRET_S3_ROOT_PASSWORD:?set LUMRET_S3_ROOT_PASSWORD in .env}
     ports:
-      - "127.0.0.1:${LUMRET_S3_API_PORT:-59000}:9000"
-      - "127.0.0.1:${LUMRET_S3_CONSOLE_PORT:-59001}:9001"
+      - "127.0.0.1:${LUMRET_S3_API_PORT:-59000}:8333"
     volumes:
       - lumret_s3data:/data
     networks: [lumret]
 
   mail:
-    image: axllent/mailpit:latest
+    image: axllent/mailpit:v1.34.0
     ports:
       - "127.0.0.1:${LUMRET_MAIL_SMTP_PORT:-51025}:1025"
       - "127.0.0.1:${LUMRET_MAIL_UI_PORT:-58025}:8025"

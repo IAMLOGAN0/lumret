@@ -1,0 +1,26 @@
+# OpenAPI lint configuration (`npm run lint` in api/). "recommended-strict" turns every recommended rule into an
+# error, so any finding fails the lint and the CI gate.
+extends:
+  - recommended-strict
+
+apis:
+  lumret-v1:
+    root: openapi/lumret-v1.yaml
+
+rules:
+  operation-operationId: error
+  operation-summary: error
+  operation-4xx-response: off        # health probes have no client errors; re-enabled per API group from Phase 03
+  info-license-strict: error
+  no-unused-components: error
+  security-defined: error
+  tag-description: error
+  # The PHP contract validator (league/openapi-psr7-validator) silently ignores `const`; use a one-value `enum`.
+  rule/no-const-keyword:
+    subject:
+      type: Schema
+      property: const
+    assertions:
+      defined: false
+    message: Use a single-value `enum` instead of `const` (const is not enforced by the contract tests).
+    severity: error

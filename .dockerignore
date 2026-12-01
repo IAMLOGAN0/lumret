@@ -1,0 +1,27 @@
+# Build context is the repository root. Never send secrets, local state or dependency folders to the daemon.
+.git
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+.forbidden-terms.local
+secrets/
+*.pem
+*.key
+*.stackdump
+
+**/node_modules
+**/vendor
+frontend/dist
+backend/public/runtime
+backend/storage/logs/*
+backend/storage/framework/cache/*
+backend/storage/framework/sessions/*
+backend/storage/framework/views/*
+backend/bootstrap/cache/*.php
+backend/.phpunit.result.cache
+**/coverage
+
+docs/

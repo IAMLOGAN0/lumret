@@ -1,0 +1,98 @@
+.shell {
+  display: grid;
+  grid-template-columns: var(--rail-width-expanded) 1fr;
+  grid-template-rows: var(--header-height) 1fr;
+  grid-template-areas:
+    'header header'
+    'rail main';
+  min-height: 100vh;
+  transition: grid-template-columns var(--duration-fast) ease;
+}
+
+.shell[data-rail='collapsed'] {
+  grid-template-columns: var(--rail-width-collapsed) 1fr;
+}
+
+.shell__skip {
+  position: absolute;
+  left: var(--space-2);
+  top: -3rem;
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-primary);
+  color: var(--color-primary-contrast);
+  border-radius: var(--radius-sm);
+  z-index: 10;
+}
+
+.shell__skip:focus {
+  top: var(--space-2);
+}
+
+.shell__header {
+  grid-area: header;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0 var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface-raised);
+}
+
+.shell__brand {
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.shell__theme {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
+}
+
+.shell__theme select {
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-1) var(--space-2);
+}
+
+.shell__rail {
+  grid-area: rail;
+  background: var(--color-surface);
+  border-right: 1px solid var(--color-border);
+  overflow: hidden;
+}
+
+.shell__rail ul {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-2);
+}
+
+.shell__nav-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.shell__nav-link:hover,
+.shell__nav-link[data-status='active'] {
+  background: var(--color-surface-raised);
+}
+
+.shell__main {
+  grid-area: main;
+  padding: var(--space-6);
+}
+
+.shell__main:focus {
+  outline: none;
+}

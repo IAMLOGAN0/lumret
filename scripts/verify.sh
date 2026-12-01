@@ -60,8 +60,8 @@ if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   echo "$tracked" | grep -qE '(^|/)\.env$|(^|/)\.env\.(local|production|staging)$' && bad ".env file is tracked" || ok "no .env tracked"
   secrets=$(git grep -nIE -e '-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----' -e 'AKIA[0-9A-Z]{16}' -e 'sk-[A-Za-z0-9]{20,}' -e 'xox[baprs]-[A-Za-z0-9-]{10,}' -- ':!scripts/verify.sh' 2>/dev/null || true)
   [ -z "$secrets" ] && ok "no secret patterns in tracked files" || bad "possible secrets: $secrets"
-  filled=$(git grep -nIE '^[A-Z0-9_]*(PASSWORD|SECRET|TOKEN|API_KEY)=.+' -- .env.example 2>/dev/null || true)
-  [ -z "$filled" ] && ok ".env.example has no secret values" || bad ".env.example contains values: $filled"
+  filled=$(git grep -nIE '^[A-Z0-9_]*(PASSWORD|SECRET|TOKEN|KEY)[A-Z0-9_]*=.+' -- .env.example '*/.env.example' 2>/dev/null || true)
+  [ -z "$filled" ] && ok "no .env.example contains secret values" || bad ".env.example contains values: $filled"
 else
   note "not a git repository — secret checks on tracked files skipped"
 fi
@@ -73,7 +73,7 @@ if [ -f .forbidden-terms.local ]; then
   while IFS= read -r t; do
     [ -z "$t" ] && continue
     esc=$(printf '%s' "$t" | sed 's/[][\.*^$+?(){}|/]/\\&/g')
-    grep -rIiqE --exclude-dir=.git --exclude=.forbidden-terms.local -- "(^|[^[:alnum:]_])${esc}([^[:alnum:]_]|$)" .
+    grep -rIiqE --exclude-dir=.git --exclude-dir=vendor --exclude-dir=node_modules --exclude-dir=dist --exclude=.forbidden-terms.local -- "(^|[^[:alnum:]_])${esc}([^[:alnum:]_]|$)" .
     rc=$?
     if [ $rc -eq 0 ]; then bad "forbidden term found: '$t'"; hits=1
     elif [ $rc -ne 1 ]; then bad "scan error (grep exit $rc) for term '$t' — scan result not trustworthy"; hits=1
@@ -86,8 +86,8 @@ fi
 
 echo "7. Infrastructure configuration"
 if command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then
-  if LUMRET_DB_PASSWORD=verify LUMRET_S3_ROOT_PASSWORD=verify docker compose -f infra/docker/compose.yml config --quiet 2>/tmp/lumret-compose.err; then
-    ok "compose file valid"
+  if LUMRET_DB_PASSWORD=verify LUMRET_S3_ROOT_PASSWORD=verify docker compose -f infra/docker/compose.yml --profile app config --quiet 2>/tmp/lumret-compose.err; then
+    ok "compose file valid (infrastructure + app profile)"
   else
     bad "compose file invalid: $(head -3 /tmp/lumret-compose.err)"
   fi
@@ -95,7 +95,24 @@ else
   skip "docker compose not available — compose validation not executed"
 fi
 
-echo "8. Git state (informational)"
+echo "8. Application structure (Phase 01+)"
+structure="backend/artisan backend/composer.json backend/composer.lock backend/phpstan.neon backend/pint.json backend/phpunit.xml
+backend/app/Kernel/KernelServiceProvider.php backend/tests/Arch/ArchTest.php frontend/package.json frontend/package-lock.json
+frontend/src/api/generated/schema.ts runtime/package.json runtime/package-lock.json api/openapi/lumret-v1.yaml api/redocly.yaml
+api/package-lock.json .github/workflows/ci.yml infra/docker/php/Dockerfile infra/docker/nginx/Dockerfile .dockerignore
+scripts/dev.sh scripts/php.sh backend/storage/framework/cache/.gitignore backend/storage/framework/cache/data/.gitignore
+backend/storage/framework/sessions/.gitignore backend/storage/framework/testing/.gitignore backend/storage/framework/views/.gitignore"
+smissing=0
+for f in $structure; do
+  [ -s "$f" ] || { bad "missing or empty: $f"; smissing=1; }
+done
+[ $smissing -eq 0 ] && ok "all $(echo $structure | wc -w) application structure files present"
+if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  generated=$(git ls-files | grep -E '(^|/)(node_modules|vendor)/|^frontend/dist/|^backend/public/runtime/|^backend/storage/(logs|framework)/|\.phpunit\.result\.cache$' | grep -vE '\.gitignore$|\.gitkeep$' || true)
+  [ -z "$generated" ] && ok "no dependency folders or build output tracked" || bad "generated files tracked: $(echo "$generated" | head -5)"
+fi
+
+echo "9. Git state (informational)"
 if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   printf '  branch: %s\n' "$(git branch --show-current)"
   printf '  latest commit: %s\n' "$(git log -1 --format='%h %s' 2>/dev/null || echo 'none')"

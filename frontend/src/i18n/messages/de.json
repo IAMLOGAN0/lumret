@@ -1,0 +1,22 @@
+{
+  "app.name": "LUMRET",
+  "shell.skipToContent": "Zum Hauptinhalt springen",
+  "shell.nav.label": "Hauptnavigation",
+  "shell.nav.home": "Übersicht",
+  "shell.rail.collapse": "Menü einklappen",
+  "shell.rail.expand": "Menü ausklappen",
+  "shell.theme.label": "Design",
+  "shell.theme.system": "System",
+  "shell.theme.light": "Hell",
+  "shell.theme.dark": "Dunkel",
+  "state.loading": "Wird geladen…",
+  "state.empty.title": "Noch keine Einträge",
+  "state.error.title": "Etwas ist schiefgelaufen",
+  "state.error.retry": "Erneut versuchen",
+  "home.title": "Übersicht",
+  "home.description": "Der LUMRET-Arbeitsbereich wird vorbereitet. Funktionen erscheinen hier, sobald sie veröffentlicht werden.",
+  "health.title": "Dienststatus",
+  "health.ok": "Alle Systeme sind betriebsbereit.",
+  "health.failing": "{count, plural, one {# Dienst ist} other {# Dienste sind}} derzeit nicht verfügbar.",
+  "health.notAvailable": "Status nicht verfügbar."
+}

@@ -8,7 +8,7 @@ Status: `[ ] Not started` · `[~] In progress` · `[x] Completed` · `[!] Blocke
 | Status | Phase | Name | Tasks | Features | Approval / checkpoint |
 |---|---|---|---|---|---|
 | [x] | [00](phases/PHASE-00.md) | Project foundation & documentation system | 8 | 0 | APPROVED by owner 2026-11-29 · tag `phase-00-complete` → `ff7755b` |
-| [ ] | [01](phases/PHASE-01.md) | Technical foundation | 9 | 1 | — |
+| [~] | [01](phases/PHASE-01.md) | Technical foundation | 9 | 1 | started 2026-11-29 on `phase/01-technical-foundation` |
 | [ ] | [02](phases/PHASE-02.md) | Database foundation & seed framework | 9 | 0 | — |
 | [ ] | [03](phases/PHASE-03.md) | Identity: registration & authentication | 8 | 7 | — |
 | [ ] | [04](phases/PHASE-04.md) | Multi-tenancy & authorization core | 8 | 4 | — |
