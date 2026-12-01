@@ -234,3 +234,17 @@ erDiagram
 - BLK-001: case-insensitive comparison semantics (R3.1) and collation for Czech sorting (R8.3) — affects `citext` vs. ICU nondeterministic collations.
 - Retention periods in §4 are proposals; owner sign-off with the data-retention settings (Phase 08/18).
 - Encryption key management (envelope keys, rotation) is designed with the respondent store (Phase 08); hosting/KMS is BLK-003-related.
+
+## 8. Migration conventions (02-T2)
+
+| Rule | How it is enforced |
+|---|---|
+| File `YYYY_MM_DD_HHMMSS_<snake_case>.php`, `declare(strict_types=1)`, anonymous class, `up()` **and** `down()` | `tests/Feature/Database/MigrationFilesTest.php` |
+| Reversible: `down()` undoes `up()` exactly; migrations up/down/up in CI | `MigrationFilesTest` (presence) · integrity suite 02-T7 (execution) |
+| Never edited after merge into a phase branch; fixes are new migrations | review + schema snapshot (02-T7) |
+| Breaking changes use **expand/contract**: (1) add the new column/table, dual-write; (2) backfill in batches by a job; (3) switch reads; (4) drop the old shape in a later release | review; one phase of overlap minimum |
+| Keys and columns via `App\Kernel\Database\Conventions`: `identity()`, `tenantKeys()`, `tenantForeign()`, `citext()`, `timestamps()` | `tests/Feature/Database/MigrationConventionsTest.php` (identity always, PK order, composite FK across tenants, restrict on delete, citext uniqueness, timestamptz) |
+| Enumerations and other check constraints via `App\Kernel\Database\Ddl::allowedValues()` / `check()` — validated identifiers and values, no interpolated free text | `tests/Unit/Kernel/Database/DdlTest.php` (injection attempts rejected) |
+| No `DB::raw`, `DB::unprepared`, interpolated `DB::statement`, `->enum()` or `create type` in migrations | `MigrationFilesTest` |
+| `php artisan make:migration` produces a convention-following skeleton | `backend/stubs/migration*.stub` |
+| Framework tables (`jobs`, `job_batches`, `failed_jobs`) keep Laravel's shape; they are platform tables, listed as exceptions in the integrity suite | 02-T7 |

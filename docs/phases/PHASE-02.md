@@ -23,7 +23,10 @@ Status: `[ ]` not started · `[~]` in progress · `[x]` completed (verified) · 
   - Tests: verify.sh requires `docs/DATA_MODEL.md` (negative test: file removed → FAIL). Rules marked **[checked]** in the model are enforced by 02-T3 (RLS check) and 02-T7 (integrity suite).
   - Files: `docs/DATA_MODEL.md` (naming/types, roles, RLS template, partitioning plan, Phase 02 tables + ERD, entity-level model of later phases), `docs/ARCHITECTURE.md` §6 link, `scripts/verify.sh`.
   - Evidence (2026-12-01): verify.sh `PASS (1 warning)`; with the file removed `[FAIL] missing or empty: docs/DATA_MODEL.md`.
-- [ ] 02-T2 Migration conventions: reversible, expand/contract, `tenant_id` + composite FKs, check constraints, case-insensitive keys
+- [x] 02-T2 Migration conventions: reversible, expand/contract, `tenant_id` + composite FKs, check constraints, case-insensitive keys
+  - Tests: `tests/Unit/Kernel/Database/DdlTest.php` (SQL shape, identifier/value/expression injection rejected), `tests/Feature/Database/MigrationConventionsTest.php` (real PostgreSQL: identity always, PK `(tenant_id, id)`, cross-tenant FK rejected, restrict on delete, allowed values, citext uniqueness per tenant, timestamptz defaults), `tests/Feature/Database/MigrationFilesTest.php` (file name, strict types, anonymous class, up+down, no raw/interpolated SQL, no enums).
+  - Files: `backend/app/Kernel/Database/{Conventions,Ddl}.php`, migration `2026_12_02_000001_enable_citext_extension.php`, `backend/stubs/migration{,.create,.update}.stub`, `docs/DATA_MODEL.md` §8.
+  - Evidence (2026-12-02): new tests red before the implementation (25 failed / 4 passed), then 29 passed (68 assertions); negative test — probe migration without strict types and with an interpolated `DB::statement` → 2 failed, removed; `make:migration` produces the convention stub; `bash scripts/dev.sh check` exit 0 — Pint PASS 66 files, PHPStan `[OK] No errors`, **Pest 96 passed (242 assertions)**, frontend/runtime/OpenAPI gates green, verify.sh PASS (1 warning).
 - [ ] 02-T3 Roles and RLS: `SET LOCAL app.tenant_id` per transaction; CI check that every tenant table has RLS
 - [ ] 02-T4 Core tables: tenants, tenant_modules, tenant_settings, audit_events (partitioned), outbox, feature_flags, seed_runs
 - [ ] 02-T5 Partition management (monthly, created ahead, retention job)

@@ -188,3 +188,11 @@ decisions · open issues. Never edit past entries; correct them with a new entry
 - `main` = `origin/main` = `b925a16` → `git merge --no-ff phase/01-technical-foundation` → `1cad36f`; `git diff main phase/01-technical-foundation` empty (tree = CI-verified `191d015`). Annotated tag `phase-01-complete` → `1cad36f`. `verify.sh` on `main` → `PASS (1 warning)`.
 - `main` merged into `phase/02-database-foundation` (`8acc217`). PHASE_CHECKLIST: Phase 01 `[x]`.
 - Not pushed: `main` and the tag wait for the owner's push authorization; "CI green on `main`" is confirmed after that push.
+
+## 2026-12-02 · Claude Code session 4 · 02-T2 Migration conventions
+- Task branch `phase/02/t2-migration-conventions` from `phase/02-database-foundation` (`rev-list --count` = 0). Infrastructure only (`compose up -d --wait postgres redis`).
+- Tests first: `DdlTest`, `MigrationConventionsTest`, `MigrationFilesTest` → `25 failed, 4 passed` (classes missing).
+- Implementation: `App\Kernel\Database\Conventions` (identity always, tenant keys, composite tenant FK with restrict, citext, timestamptz), `App\Kernel\Database\Ddl` (allowed-values/check constraints from validated identifiers and values), citext migration, convention migration stubs, DATA_MODEL §8 (rules + enforcement, expand/contract steps).
+- `pest tests/Unit/Kernel/Database tests/Feature/Database` → 29 passed (68 assertions). Negative test: probe migration (no strict types, `DB::statement("drop table $t")`) → 2 failed; probe removed. `php artisan make:migration create_probe_items_table` → stub with `Conventions::tenantKeys`; probe removed.
+- First `dev.sh check`: PHPStan 5 errors in the new test (mixed types) → fixed with typed query-builder calls. Second `dev.sh check` → exit 0: Pint PASS 66 files, PHPStan `[OK] No errors`, Pest 96 passed (242 assertions), frontend 66 + runtime 11 passed, 121.3 kB ≤ 250 kB, audits 0, verify.sh PASS (1 warning).
+- **02-T2 → `[x]`.**
