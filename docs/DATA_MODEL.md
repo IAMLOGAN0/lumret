@@ -68,6 +68,10 @@ create policy tenant_isolation on <t>
   a `tenant_isolation` policy reading `app.tenant_id`, or `platform_access`; `RowLevelSecurityTest` fails the build when
   the migrated schema has any violation **[checked]**.
 - `tenants` is the root: its policy compares `id` instead of `tenant_id` (§5.2).
+- **User isolation** (DEC-020): global, user-owned tables — `users` (on `id`) and tables with `user_id` but no
+  `tenant_id` (`user_mfa_totp`, `mfa_recovery_codes`, `password_reset_tokens`) — use the same shape with policy
+  `user_isolation` on `nullif(current_setting('app.user_id', true), '')::bigint` (`Rls::enableUserIsolation`);
+  `RlsAudit` checks both kinds **[checked]**.
 - Platform tables (no `tenant_id`, e.g. `feature_flags`, `seed_runs`) have no RLS; `lumret_app` gets only the grants it needs (02-T3).
 
 ## 4. Partitioning
@@ -234,7 +238,7 @@ All entities below are tenant-owned unless marked *platform*. ⧗ = partitioned.
 
 | Module (phase) | Entities |
 |---|---|
-| Identity (03) | users *platform* (one person, e-mail `citext` unique), password_resets *platform*, sessions, mfa_factors |
+| Identity (03) | **implemented (03-T2, migration `2026_12_02_000006`)**: `users` (global, user isolation; e-mail `citext` unique; argon2id hash; status, locale, `is_platform_admin`, `auth_version`), `user_invitations` (tenant-owned; token stored as sha256 hex, unique; 7-day expiry), `password_reset_tokens` (platform role only), `user_mfa_totp` (encrypted secret, last used step), `mfa_recovery_codes` (hashed, single use). Sessions are in Redis (DEC-019). |
 | Tenancy & authorization (04) | packages *platform*, package_capabilities *platform*, roles, role_capabilities, memberships (user ↔ tenant, role), impersonation_sessions |
 | Administration (05) | invitations_to_join, api_clients (hashed secrets), sms_channels, sending_pauses (history of `tenants.sending_paused`) |
 | Visibility (06) | divisions (tree: `parent_id` + materialised path), membership_divisions, visibility_policies, visibility_policy_rules |

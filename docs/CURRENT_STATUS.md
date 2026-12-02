@@ -6,7 +6,7 @@ _Last updated: 2026-12-01 · by: Claude Code session 4 (Phase 01 complete; Phase
 |---|---|
 | Current phase | **03 — Identity: registration & authentication** (`[~]`, file `docs/phases/PHASE-03.md`) |
 | Previous phase | 02 — `[x]` APPROVED 2026-12-02, merged `0272505`, tag `phase-02-complete` (staging follow-ups BLK-012). 01 `[x]` tag `phase-01-complete`. 00 `[x]`. |
-| Current task | 03-T2 identity tables (03-T1 `[x]`) |
+| Current task | 03-T3 invitation acceptance (03-T1, 03-T2 `[x]`) |
 | Application code | empty production-shaped skeleton (backend, frontend, runtime, API contract, images, CI); no business features |
 | Branch | `phase/03-identity` (from `main` @ `0272505`) |
 | Latest verified commit | see DEVELOPER_HANDOVER.md §5 |
