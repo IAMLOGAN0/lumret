@@ -205,3 +205,13 @@ decisions · open issues. Never edit past entries; correct them with a new entry
 - `pest` → 112 passed (281 assertions). Mutation: `tenant_isolation` policy changed to `using (true) with check (true)` → `RowLevelSecurityTest` 7 failed / 5 passed; restored (no diff).
 - `dev.sh check` #1: Pint 1 style issue (import) → `pint` fixed; #2: PHPStan 1 error (mixed property) → fixed; #3 → exit 0: Pint PASS 73 files, PHPStan `[OK] No errors`, Pest 112 passed, frontend 66 / runtime 11 passed, budgets PASS, audits 0, verify.sh PASS (1 warning).
 - DEC-015 recorded. **02-T3 → `[x]`.**
+
+## 2026-12-02 · Claude Code session 4 · 02-T3 CI, 02-T4 Core tables
+- GitHub `ci` on `phase/02-database-foundation` @ `f705abd` (02-T3 merge, run 46911967580) → success, 8/8 jobs (incl. the new `roles.sql` step on the runner).
+- Task branch `phase/02/t4-core-tables` (`rev-list --count` = 0). LUMRET stack had been stopped outside the session → `compose up -d --wait postgres redis`.
+- Probe on PostgreSQL 16.16: identity column on a partitioned table + default partition → insert OK (rolled back) → `audit_events` keeps the identity convention.
+- Tests written first (`CoreTablesTest`, `PublicIdTest`), then migration `create_core_tables`, `PublicId`, `Conventions::belongsToTenant`. `pest tests/Unit/Kernel tests/Feature/Database` → 79 passed (180 assertions).
+- Mutation: `revoke update, delete, truncate on audit_events` removed → "audit events are append only" failed; restored.
+- Reversibility on `lumret_test`: `migrate:rollback --step=1` → DONE, `migrate` → DONE.
+- `dev.sh check` → exit 0: PHPStan `[OK] No errors`, Pest 125 passed (333 assertions), frontend/runtime/OpenAPI gates green, verify.sh PASS (1 warning).
+- **02-T4 → `[x]`.**
