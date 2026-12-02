@@ -59,6 +59,22 @@ final readonly class RlsAudit
             }
         }
 
+        // A partition queried directly does not apply its parent's policies, so no role may read or write it.
+        $partitions = $this->db->select(
+            "select c.relname as name
+               from pg_class c
+               join pg_namespace n on n.oid = c.relnamespace
+              where n.nspname = 'public' and c.relispartition
+                and exists (select 1 from unnest(array['lumret_app', 'lumret_platform', 'lumret_readonly']) as r(role)
+                             where exists (select 1 from pg_roles where rolname = r.role)
+                               and has_table_privilege(r.role, c.oid, 'select,insert,update,delete,truncate'))
+              order by c.relname",
+        );
+        foreach ($partitions as $partition) {
+            $name = ((array) $partition)['name'] ?? '?';
+            $violations[] = (is_string($name) ? $name : '?').': partition directly accessible';
+        }
+
         return $violations;
     }
 }

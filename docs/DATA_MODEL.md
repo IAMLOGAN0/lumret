@@ -86,6 +86,21 @@ partitioned tenant tables use `primary key (tenant_id, id, <ts>)`. Partitions ar
 | `import_rows` (08) | `created_at` | 3 months |
 | `ai_usage` (15) | `occurred_at` | 24 months |
 
+**Mechanics (02-T5, migration `2026_12_02_000004_create_partition_management`)**
+- Registry `partitioned_tables (table_name, retention_months, months_ahead)`; `null` retention keeps every partition.
+  Readable by `lumret_platform` only; rows are added by the migration that creates a partitioned table.
+- Partition DDL runs in two `SECURITY DEFINER` functions owned by the schema owner, executable only by `lumret_platform`
+  and only for registered tables: `lumret_ensure_partitions(table, from, months)` (creates missing **UTC** months,
+  idempotent) and `lumret_drop_expired_partitions(table, today)` (drops partitions whose month ended on or before
+  `month(today) − retention`).
+- Each partitioned table has a `<table>_default` partition as a safety net. Rows waiting there for a month block the
+  creation of that month's partition (PostgreSQL refuses) — the maintenance run reports the table as failed.
+- Every partition has **no** direct privileges for `lumret_app`, `lumret_platform`, `lumret_readonly` (a partition
+  queried directly would skip the parent's RLS); `RlsAudit` reports any partition that is directly accessible **[checked]**.
+- `php artisan lumret:partitions:maintain` (scheduled daily 02:15 UTC, `withoutOverlapping`, `onOneServer`) creates the
+  current month + `months_ahead` and drops expired partitions for every registered table; one failing table does not
+  stop the others; exit code 1 if any failed.
+
 Foreign keys **into** partitioned tables are supported by PostgreSQL 16 only when they reference the full key; where
 a child needs to reference a partitioned parent (e.g. `answers → responses`) the child carries the parent's partition
 key column.
