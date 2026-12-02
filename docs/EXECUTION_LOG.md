@@ -240,3 +240,12 @@ decisions · open issues. Never edit past entries; correct them with a new entry
 - Tests: `SchemaIntegrityTest` + `DataIntegrityTest` → database suite 61 passed (242 assertions). Mutations: (1) index migration moved away → 4 failed (snapshot + rules); (2) `down()` of `create_core_tables` without `dropIfExists('seed_runs')` → round trip failed; both restored, `migrate:fresh` on `lumret_test`, 61 passed.
 - `dev.sh check` #1: PHPStan 3 errors → fixed (typed helper, explicit `->run()` for the migrate commands); #2 → exit 0: PHPStan `[OK] No errors`, Pest 152 passed (451 assertions), verify.sh PASS (1 warning).
 - **02-T7 → `[x]`.**
+
+## 2026-12-02 · Claude Code session 4 · 02-T8 Benchmark spike (scaled)
+- Owner decisions: 02-T8 "Scaled local spike" (DEC-017), 02-T9 "Local drill + guard" (DEC-018). GitHub `ci` on the phase branch @ `b1ce223` (02-T7) → success; @ `03d894e` (02-T6) → success.
+- Task branch `phase/02/t8-benchmark-spike` (`rev-list --count` = 0). Harness: `scripts/benchmark-spike.sh`, `infra/benchmark/{schema,load,bench}.sql`.
+- Dry run `benchmark-spike.sh 0.0002 5` → OK in 4 s (found: frequency check cannot prune partitions on `sent_at`).
+- `benchmark-spike.sh 0.1 20` → load 463 s, total 501 s, 4 903 MB; largest tenant 854 313 responses. p95: lists 1.3–16.6 ms, raw-answer NPS by month 2 801.9 ms, roll-up NPS by month 618.6 ms, by division 247.6 ms, frequency 11.1 ms, claim 10.3 ms, comment search 56.0 ms. Report with extrapolation and findings: `docs/benchmarks/BENCHMARK_SPIKE_02.md`; raw log committed.
+- Acceptance "benchmark queries meet targets" → met at 1/10 scale (raw-answer dashboards excluded by design); full volume on staging open.
+- User: "the branch you create also push them" → pushed `phase/01/t9-fresh-clone-fixes`, `phase/02/t3`…`t7` task branches; task branches are pushed from now on.
+- **02-T8 → `[x]`.**

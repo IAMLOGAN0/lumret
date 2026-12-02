@@ -48,7 +48,11 @@ Status: `[ ]` not started · `[~]` in progress · `[x]` completed (verified) · 
   - Tests: `tests/Feature/Database/SchemaIntegrityTest.php` (schema = committed snapshot; schema rules + RLS clean; one fixture per rule detected — 8 kinds; leading-column index satisfies the FK rule), `tests/Feature/Database/DataIntegrityTest.php` (up/down/up → only `migrations` after reset, identical snapshot after re-migrate; clean invariants + command OK; default-partition rows, NOT VALID constraint, outbox ordering reported; command exits 1).
   - Files: `backend/app/Kernel/Database/Integrity/{SchemaSnapshot,SchemaRules,DataInvariants,CheckIntegrityCommand,SchemaSnapshotCommand}.php`; `backend/database/schema/lumret.snapshot`; migration `2026_12_02_000005_index_tenant_feature_flags_flag.php` (gap found by the rules); `KernelServiceProvider`, `routes/console.php` (nightly 03:00 UTC); `docs/DATA_MODEL.md` §9; README.
   - Evidence (2026-12-02): first `lumret:db:integrity` on the migrated test DB → `tenant_feature_flags...feature_flag_id_foreign: foreign key without an index` → new migration → `Database integrity: OK`. Database tests 61 passed (242 assertions). Mutations — index migration removed → 4 SchemaIntegrityTest failures; `down()` of core tables not dropping `seed_runs` → round-trip test failed; both restored → 61 passed. `dev.sh check` exit 0 — PHPStan `[OK] No errors`, **Pest 152 passed (451 assertions)**.
-- [ ] 02-T8 Benchmark spike with synthetic volume (50 M responses / 100 M answers / 50 M invitations / 200 tenants)
+- [x] 02-T8 Benchmark spike with synthetic volume (50 M responses / 100 M answers / 50 M invitations / 200 tenants)
+  - Scope (DEC-017, owner): scaled to 1/10 locally on provisional tables; full volume repeated on staging (BLK-003, open).
+  - Tests/harness: `scripts/benchmark-spike.sh` (dedicated `lumret_bench`, dropped on exit), `infra/benchmark/{schema,load,bench}.sql` — p50/p95/max as `lumret_app` with RLS, EXPLAIN ANALYZE for the largest tenant.
+  - Files: the harness above; report `docs/benchmarks/BENCHMARK_SPIKE_02.md`; raw output `docs/benchmarks/02-spike-scale-0.1.log`.
+  - Evidence (2026-12-02): tiny dry run (scale 0.0002) 4 s; scale 0.1 → 200 tenants, 5 M invitations, 5 M responses, 10 M answers, 3.87 M roll-up rows, 4.9 GB, load 463 s, total 501 s. Lists p95 ≤ 16.6 ms; roll-up dashboards p95 618.6 / 247.6 ms; raw-answer dashboard p95 2 801.9 ms (fails → roll-ups mandatory); findings 1–7 in the report.
 - [ ] 02-T9 Backup and restore drill on staging; destructive commands blocked outside local/CI
 
 Each task, when started, gets: tests · files · feature IDs · evidence (EXECUTION_LOG entry).
@@ -59,7 +63,7 @@ Schema v1, ERD, seed framework, demo tenants, integrity suite, benchmark report,
 ## 7. Acceptance criteria
 - [ ] RLS denies all rows without tenant context and foreign rows with it
 - [ ] Integrity suite green
-- [ ] Benchmark queries meet TESTING_STRATEGY targets
+- [x] Benchmark queries meet TESTING_STRATEGY targets — at 1/10 scale with extrapolation (DEC-017, `docs/benchmarks/BENCHMARK_SPIKE_02.md`); full-volume confirmation on staging open (BLK-003)
 - [ ] Seeders refuse to run in production
 
 ## 8. Testing requirements
