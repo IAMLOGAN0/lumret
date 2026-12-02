@@ -44,7 +44,7 @@ intended behaviour, not the defect; *External app* means its requirements still 
 | [ ] | F-002 | Logout | Implemented | Keep (POST only) |
 | [ ] | F-003 | Forgot / reset password, custom templated e-mail | Defective in reference | Keep+Fix |
 | [ ] | F-004 | Confirm password | Implemented | Keep |
-| [ ] | F-005 | Self-registration | Broken in reference | Rebuild — fresh sign-up / tenant registration is a new LUMRET requirement |
+| [~] | F-005 | Self-registration | Broken in reference | Rebuild — fresh sign-up / tenant registration is a new LUMRET requirement · 2026-12-02: invitation-based registration done in 03-T3 (sign-in after acceptance in 03-T4); self-service tenant sign-up stays a flag (DEC-005) |
 | [ ] | F-006 | Session-wide "inactive user" logout on next request | Implemented | Keep |
 | [ ] | F-007 | Locale selection per user and session (default Czech) | Implemented | Keep |
 

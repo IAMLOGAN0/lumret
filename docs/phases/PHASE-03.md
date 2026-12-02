@@ -51,8 +51,10 @@ An invitation (tenant-owned, RLS) holds the e-mail, a token stored only as a SHA
 (**7 days**), `accepted_at`, `revoked_at`. The link `…/invitations/{token}` is the e-mail verification: accepting it
 sets `email_verified_at`.
 - No account for the e-mail → the person sets name, password (S2) and locale → account created, signed in.
-- Account exists → the person must sign in **as that e-mail** (with MFA if enrolled); then the invitation is accepted for
-  the existing account. A signed-in user with a different e-mail cannot accept it (403).
+- Account exists → the person proves it is their account by giving **that account's password** in the accept request
+  (03-T3 refinement: no session needed; 5 attempts per minute per IP and invitation; wrong password, inactive and
+  deleted accounts all answer the same 401). **03-T6** adds the MFA code for enrolled accounts; **03-T4** signs the
+  person in after a successful acceptance (both paths).
 - Expired, revoked or already accepted → 410 with one generic message; an unknown token → 404 with the same message.
   The page shows only the tenant name and the invited e-mail (the token holder already knows it).
 - Acceptance is idempotent per invitation (row lock; a second request after success → 410).
@@ -123,7 +125,11 @@ Status: `[ ]` not started · `[~]` in progress · `[x]` completed (verified) · 
   - Tests: `tests/Feature/Identity/IdentitySchemaTest.php` (app sees only the signed-in user; own-row update only, no create/delete; user constraints; MFA rows per user; reset tokens invisible to the app; invitations tenant-isolated with globally unique token hashes; RlsAudit covers user tables and detects an unprotected one); `tests/Unit/Kernel/Database/RlsTest.php` (user-isolation SQL); snapshot, schema rules and round trip (02-T7 suite).
   - Files: migration `2026_12_02_000006_create_identity_tables.php`; `Rls::enableUserIsolation`; `RlsAudit` (tenant + user scopes); `backend/database/schema/lumret.snapshot`; `docs/DATA_MODEL.md` §3, §6.
   - Evidence (2026-12-02): red first (9 failed); `bytea` token hashes failed through PDO (text binding) → sha256 hex text with a format check; mutation — RLS on `mfa_recovery_codes` removed → 2 failed, restored; snapshot diff additions only, reviewed; readonly role revoked from MFA tables. `dev.sh check` exit 0 — PHPStan `[OK] No errors`, **Pest 170 passed (546 assertions)**.
-- [ ] 03-T3 Invitation acceptance → account creation with password policy and e-mail verification
+- [x] 03-T3 Invitation acceptance → account creation with password policy and e-mail verification (spec S2, S3; F-005)
+  - Tests: `tests/Unit/Modules/Identity/{PasswordPolicyTest,InvitationTest}.php`; `tests/Feature/Identity/InvitationAcceptanceTest.php` (show; new account verified + argon2id + one outbox event with ids only + tenant audit event; accepted once; one message for unknown/malformed/expired/revoked; 7-day expiry; policy 422s; existing account by its password; inactive/deleted = 401; rate limit 429; tokens stored hashed); `tests/Contract/InvitationContractTest.php` (200/201/401/404/410/422 against the spec); `frontend/src/modules/identity/InvitationPage.test.tsx` (new account, client length check, server rule message, existing account + wrong password, unavailable, Czech).
+  - Files: `backend/app/Modules/Identity/**` (first module: Domain PasswordPolicy/CommonPasswords/InvitationToken/InvitationStatus; Application InvitationService + port + DTOs + problems; Infrastructure DatabaseInvitationRepository on `pgsql_platform`; Http controller + request; IdentityServiceProvider with rate limiters), `App\Kernel\Errors\ProblemException` (+ renderer), `config/hashing.php` (argon2id), `routes/api.php`, `api/openapi/lumret-v1.yaml` (2 paths, shared responses), frontend: router split (staff shell / public layout), `PublicLayout`, `modules/identity/{invitations.ts,InvitationPage.tsx}`, 23 messages × 6 languages (non-English drafts), react-hook-form 7.92.0 + zod 4.6.7 + @hookform/resolvers 7.0.10 (exact pins).
+  - Evidence (2026-12-02): backend identity/unit 30 passed; mutation — policy check disabled → 1 failed, restored; contract 2 passed; frontend identity 6 passed; `dev.sh check` exit 0 — PHPStan `[OK] No errors`, **Pest 198 passed (664 assertions)**, **Vitest 72 passed**, bundle **160.2 kB** gzip ≤ 250 kB (+39 kB: form libraries + page), audits 0. Live stack: issue → GET 200 → SPA 200 → accept 201 → GET 410.
+  - Follow-ups recorded: sign-in after acceptance (03-T4), MFA code for enrolled accounts (03-T6), frontend fallback locale is `en` but spec S8 says `cs` (03-T7).
 - [ ] 03-T4 Login/logout/reset/confirm API + screens; throttling per e-mail+IP and per IP; inactive/deleted users rejected and logged out on next request
 - [ ] 03-T5 Session hardening (secure, HttpOnly, SameSite, rotation, idle + absolute timeout)
 - [ ] 03-T6 TOTP MFA + recovery codes

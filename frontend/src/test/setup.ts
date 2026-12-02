@@ -13,3 +13,7 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
+
+// jsdom has no layout engine: the router's scroll restoration calls window.scrollTo, which jsdom only logs as
+// "not implemented". A no-op keeps test output clean; scrolling itself is not under test.
+window.scrollTo = (() => undefined);

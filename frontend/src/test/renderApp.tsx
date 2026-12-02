@@ -5,8 +5,8 @@ import { createQueryClient } from '../app/queryClient';
 import { createAppRouter } from '../app/router';
 import type { Locale } from '../i18n';
 
-export async function renderApp(locale: Locale = 'en') {
-  const router = createAppRouter(createMemoryHistory({ initialEntries: ['/'] }));
+export async function renderApp(locale: Locale = 'en', path = '/') {
+  const router = createAppRouter(createMemoryHistory({ initialEntries: [path] }));
   const queryClient = createQueryClient();
   queryClient.setDefaultOptions({ queries: { retry: false, refetchInterval: false } });
   const view = render(<App router={router} queryClient={queryClient} locale={locale} />);
