@@ -23,8 +23,15 @@ x-app: &app
     DB_HOST: postgres
     DB_PORT: "5432"
     DB_DATABASE: ${LUMRET_DB_NAME:-lumret}
-    DB_USERNAME: ${LUMRET_DB_USER:-lumret_owner}
-    DB_PASSWORD: ${LUMRET_DB_PASSWORD:?set LUMRET_DB_PASSWORD in .env}
+    # The application connects as lumret_app (subject to row-level security). The owner credentials are present
+    # locally only so `scripts/dev.sh` can run migrations in the api container; production runs migrations as a
+    # separate release step (Phase 18).
+    DB_USERNAME: lumret_app
+    DB_PASSWORD: ${LUMRET_DB_APP_PASSWORD:?set LUMRET_DB_APP_PASSWORD in .env}
+    DB_OWNER_USERNAME: ${LUMRET_DB_USER:-lumret_owner}
+    DB_OWNER_PASSWORD: ${LUMRET_DB_PASSWORD:?set LUMRET_DB_PASSWORD in .env}
+    DB_PLATFORM_USERNAME: lumret_platform
+    DB_PLATFORM_PASSWORD: ${LUMRET_DB_PLATFORM_PASSWORD:?set LUMRET_DB_PLATFORM_PASSWORD in .env}
     REDIS_HOST: redis
     REDIS_PORT: "6379"
     CACHE_STORE: redis

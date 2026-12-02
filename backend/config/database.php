@@ -86,14 +86,50 @@ return [
             ]) : [],
         ],
 
+        /*
+         * Three PostgreSQL roles, one connection each (docs/DATA_MODEL.md §2):
+         *   pgsql          lumret_app       — the application; always subject to row-level security
+         *   pgsql_owner    lumret_owner     — migrations only: php artisan migrate --database=pgsql_owner
+         *   pgsql_platform lumret_platform  — named cross-tenant jobs (outbox, partitions, roll-ups)
+         */
         'pgsql' => [
             'driver' => 'pgsql',
             'url' => env('DB_URL'),
             'host' => env('DB_HOST', '127.0.0.1'),
             'port' => env('DB_PORT', '5432'),
             'database' => env('DB_DATABASE', 'lumret'),
-            'username' => env('DB_USERNAME', 'lumret_owner'),
+            'username' => env('DB_USERNAME', 'lumret_app'),
             'password' => env('DB_PASSWORD', ''),
+            'charset' => env('DB_CHARSET', 'utf8'),
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'search_path' => 'public',
+            'sslmode' => env('DB_SSLMODE', 'prefer'),
+            'options' => [PDO::ATTR_TIMEOUT => (int) env('DB_CONNECT_TIMEOUT', 3)],
+        ],
+
+        'pgsql_owner' => [
+            'driver' => 'pgsql',
+            'host' => env('DB_HOST', '127.0.0.1'),
+            'port' => env('DB_PORT', '5432'),
+            'database' => env('DB_DATABASE', 'lumret'),
+            'username' => env('DB_OWNER_USERNAME', 'lumret_owner'),
+            'password' => env('DB_OWNER_PASSWORD', ''),
+            'charset' => env('DB_CHARSET', 'utf8'),
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'search_path' => 'public',
+            'sslmode' => env('DB_SSLMODE', 'prefer'),
+            'options' => [PDO::ATTR_TIMEOUT => (int) env('DB_CONNECT_TIMEOUT', 3)],
+        ],
+
+        'pgsql_platform' => [
+            'driver' => 'pgsql',
+            'host' => env('DB_HOST', '127.0.0.1'),
+            'port' => env('DB_PORT', '5432'),
+            'database' => env('DB_DATABASE', 'lumret'),
+            'username' => env('DB_PLATFORM_USERNAME', 'lumret_platform'),
+            'password' => env('DB_PLATFORM_PASSWORD', ''),
             'charset' => env('DB_CHARSET', 'utf8'),
             'prefix' => '',
             'prefix_indexes' => true,

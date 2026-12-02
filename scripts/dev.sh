@@ -23,9 +23,11 @@ die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 random_secret() { head -c "${1:-24}" /dev/urandom | base64 | tr -d '\n=+/' | head -c "${2:-32}"; }
 app_key() { printf 'base64:%s' "$(head -c 32 /dev/urandom | base64 | tr -d '\n')"; }
 
-# Sets KEY=value in .env only if KEY is present with an empty value (never overwrites a secret).
+# Sets KEY=value in .env only if KEY is missing or present with an empty value (never overwrites a secret).
+# A key missing from an older .env is appended, so existing checkouts pick up secrets added later.
 fill_if_empty() {
   local key="$1" value="$2"
+  grep -qE "^${key}=" .env || printf '%s=\n' "$key" >> .env
   if grep -qE "^${key}=$" .env; then
     local tmp; tmp="$(mktemp)"
     awk -v k="$key" -v v="$value" 'BEGIN{FS=OFS="="} $1==k && $2=="" {print k"="v; next} {print}' .env > "$tmp"
@@ -40,6 +42,8 @@ ensure_env() {
     echo "  created .env from .env.example"
   fi
   fill_if_empty LUMRET_DB_PASSWORD "$(random_secret 24 32)"
+  fill_if_empty LUMRET_DB_APP_PASSWORD "$(random_secret 24 32)"
+  fill_if_empty LUMRET_DB_PLATFORM_PASSWORD "$(random_secret 24 32)"
   fill_if_empty LUMRET_S3_ROOT_PASSWORD "$(random_secret 24 32)"
   fill_if_empty LUMRET_APP_KEY "$(app_key)"
   git check-ignore -q .env || die ".env is not git-ignored — refusing to continue"
@@ -72,15 +76,30 @@ ensure_test_database() {
   fi
 }
 
+# Creates/updates the login roles lumret_app and lumret_platform (cluster-wide, so once for both databases) with
+# the passwords from .env. Idempotent. Grants are applied by migrations.
+provision_roles() {
+  local user db
+  user="$(env_value LUMRET_DB_USER)"; user="${user:-lumret_owner}"
+  db="$(env_value LUMRET_DB_NAME)"; db="${db:-lumret}"
+  "${COMPOSE[@]}" exec -T postgres psql -q -U "$user" -d "$db" \
+    -v app_password="$(env_value LUMRET_DB_APP_PASSWORD)" \
+    -v platform_password="$(env_value LUMRET_DB_PLATFORM_PASSWORD)" \
+    -f - < infra/docker/postgres/roles.sql >/dev/null
+  echo "  database roles provisioned (lumret_app, lumret_platform, lumret_readonly)"
+}
+
 cmd_up() {
+  ensure_env
   say "Starting infrastructure"
   "${COMPOSE[@]}" up -d postgres redis object-storage mail
   wait_healthy postgres; wait_healthy redis
+  provision_roles
   say "Building and starting the application (api, worker, scheduler, web)"
   "${COMPOSE[@]}" --profile app up -d --build
   wait_healthy api 90; wait_healthy web 60
   say "Applying database migrations"
-  "${COMPOSE[@]}" exec -T api php artisan migrate --force --no-interaction
+  "${COMPOSE[@]}" exec -T api php artisan migrate --database=pgsql_owner --force --no-interaction
 }
 
 cmd_smoke() {
