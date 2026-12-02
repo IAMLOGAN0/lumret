@@ -1,0 +1,230 @@
+# LUMRET schema snapshot — regenerate with: php artisan lumret:db:schema-snapshot (review the diff)
+table audit_events partition by RANGE (occurred_at) rls=yes force=yes
+table failed_jobs rls=no force=no
+table feature_flags rls=no force=no
+table job_batches rls=no force=no
+table jobs rls=no force=no
+table migrations rls=no force=no
+table outbox_messages rls=yes force=yes
+table partitioned_tables rls=no force=no
+table seed_runs rls=no force=no
+table tenant_feature_flags rls=yes force=yes
+table tenant_modules rls=yes force=yes
+table tenant_settings rls=yes force=yes
+table tenants rls=yes force=yes
+column audit_events.id bigint not null identity always
+column audit_events.tenant_id bigint
+column audit_events.occurred_at timestamp with time zone not null default CURRENT_TIMESTAMP
+column audit_events.actor_type text not null
+column audit_events.actor_id bigint
+column audit_events.impersonator_id bigint
+column audit_events.action text not null
+column audit_events.subject_type text
+column audit_events.subject_id bigint
+column audit_events.request_id text
+column audit_events.changes jsonb not null default '{}'::jsonb
+column failed_jobs.id bigint not null default nextval('failed_jobs_id_seq'::regclass)
+column failed_jobs.uuid character varying(255) not null
+column failed_jobs.connection character varying(255) not null
+column failed_jobs.queue character varying(255) not null
+column failed_jobs.payload text not null
+column failed_jobs.exception text not null
+column failed_jobs.failed_at timestamp(0) without time zone not null default CURRENT_TIMESTAMP
+column feature_flags.id bigint not null identity always
+column feature_flags.key text not null
+column feature_flags.description text not null
+column feature_flags.default_enabled boolean not null default false
+column feature_flags.created_at timestamp(0) with time zone not null default CURRENT_TIMESTAMP
+column feature_flags.updated_at timestamp(0) with time zone not null default CURRENT_TIMESTAMP
+column job_batches.id character varying(255) not null
+column job_batches.name character varying(255) not null
+column job_batches.total_jobs integer not null
+column job_batches.pending_jobs integer not null
+column job_batches.failed_jobs integer not null
+column job_batches.failed_job_ids text not null
+column job_batches.options text
+column job_batches.cancelled_at integer
+column job_batches.created_at integer not null
+column job_batches.finished_at integer
+column jobs.id bigint not null default nextval('jobs_id_seq'::regclass)
+column jobs.queue character varying(255) not null
+column jobs.payload text not null
+column jobs.attempts smallint not null
+column jobs.reserved_at integer
+column jobs.available_at integer not null
+column jobs.created_at integer not null
+column migrations.id integer not null default nextval('migrations_id_seq'::regclass)
+column migrations.migration character varying(255) not null
+column migrations.batch integer not null
+column outbox_messages.id bigint not null identity always
+column outbox_messages.tenant_id bigint
+column outbox_messages.event_type text not null
+column outbox_messages.payload jsonb not null
+column outbox_messages.occurred_at timestamp(0) with time zone not null default CURRENT_TIMESTAMP
+column outbox_messages.available_at timestamp(0) with time zone not null default CURRENT_TIMESTAMP
+column outbox_messages.published_at timestamp(0) with time zone
+column outbox_messages.attempts integer not null default 0
+column outbox_messages.last_error text
+column partitioned_tables.table_name text not null
+column partitioned_tables.retention_months integer
+column partitioned_tables.months_ahead integer not null default 3
+column partitioned_tables.created_at timestamp(0) with time zone not null default CURRENT_TIMESTAMP
+column partitioned_tables.updated_at timestamp(0) with time zone not null default CURRENT_TIMESTAMP
+column seed_runs.id bigint not null identity always
+column seed_runs.seeder text not null
+column seed_runs.version text not null
+column seed_runs.checksum text not null
+column seed_runs.environment text not null
+column seed_runs.ran_at timestamp(0) with time zone not null default CURRENT_TIMESTAMP
+column tenant_feature_flags.tenant_id bigint not null
+column tenant_feature_flags.id bigint not null identity always
+column tenant_feature_flags.feature_flag_id bigint not null
+column tenant_feature_flags.enabled boolean not null
+column tenant_feature_flags.created_at timestamp(0) with time zone not null default CURRENT_TIMESTAMP
+column tenant_feature_flags.updated_at timestamp(0) with time zone not null default CURRENT_TIMESTAMP
+column tenant_modules.tenant_id bigint not null
+column tenant_modules.id bigint not null identity always
+column tenant_modules.module text not null
+column tenant_modules.enabled boolean not null default true
+column tenant_modules.created_at timestamp(0) with time zone not null default CURRENT_TIMESTAMP
+column tenant_modules.updated_at timestamp(0) with time zone not null default CURRENT_TIMESTAMP
+column tenant_settings.tenant_id bigint not null
+column tenant_settings.id bigint not null identity always
+column tenant_settings.key text not null
+column tenant_settings.value jsonb not null
+column tenant_settings.created_at timestamp(0) with time zone not null default CURRENT_TIMESTAMP
+column tenant_settings.updated_at timestamp(0) with time zone not null default CURRENT_TIMESTAMP
+column tenants.id bigint not null identity always
+column tenants.public_id text not null
+column tenants.slug citext not null
+column tenants.name text not null
+column tenants.status text not null default 'active'::text
+column tenants.sending_paused boolean not null default false
+column tenants.default_locale text not null default 'cs'::text
+column tenants.timezone text not null default 'Europe/Prague'::text
+column tenants.created_at timestamp(0) with time zone not null default CURRENT_TIMESTAMP
+column tenants.updated_at timestamp(0) with time zone not null default CURRENT_TIMESTAMP
+constraint audit_events.audit_events_action_format CHECK ((action ~ '^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$'::text))
+constraint audit_events.audit_events_actor_type_allowed CHECK ((actor_type = ANY (ARRAY['user'::text, 'api_client'::text, 'system'::text, 'platform'::text])))
+constraint audit_events.audit_events_pkey PRIMARY KEY (id, occurred_at)
+constraint audit_events.audit_events_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE RESTRICT
+constraint failed_jobs.failed_jobs_pkey PRIMARY KEY (id)
+constraint failed_jobs.failed_jobs_uuid_unique UNIQUE (uuid)
+constraint feature_flags.feature_flags_key_format CHECK ((key ~ '^[a-z][a-z0-9_]*$'::text))
+constraint feature_flags.feature_flags_key_unique UNIQUE (key)
+constraint feature_flags.feature_flags_pkey PRIMARY KEY (id)
+constraint job_batches.job_batches_pkey PRIMARY KEY (id)
+constraint jobs.jobs_pkey PRIMARY KEY (id)
+constraint migrations.migrations_pkey PRIMARY KEY (id)
+constraint outbox_messages.outbox_messages_attempts_non_negative CHECK ((attempts >= 0))
+constraint outbox_messages.outbox_messages_event_type_format CHECK ((event_type ~ '^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$'::text))
+constraint outbox_messages.outbox_messages_pkey PRIMARY KEY (id)
+constraint outbox_messages.outbox_messages_tenant_id_foreign FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE RESTRICT
+constraint partitioned_tables.partitioned_tables_months_ahead_range CHECK (((months_ahead >= 0) AND (months_ahead <= 24)))
+constraint partitioned_tables.partitioned_tables_pkey PRIMARY KEY (table_name)
+constraint partitioned_tables.partitioned_tables_retention_positive CHECK (((retention_months IS NULL) OR (retention_months > 0)))
+constraint partitioned_tables.partitioned_tables_table_name_format CHECK ((table_name ~ '^[a-z][a-z0-9_]{0,50}$'::text))
+constraint seed_runs.seed_runs_pkey PRIMARY KEY (id)
+constraint seed_runs.seed_runs_seeder_version_unique UNIQUE (seeder, version)
+constraint tenant_feature_flags.tenant_feature_flags_feature_flag_id_foreign FOREIGN KEY (feature_flag_id) REFERENCES feature_flags(id) ON DELETE RESTRICT
+constraint tenant_feature_flags.tenant_feature_flags_pkey PRIMARY KEY (tenant_id, id)
+constraint tenant_feature_flags.tenant_feature_flags_tenant_id_feature_flag_id_unique UNIQUE (tenant_id, feature_flag_id)
+constraint tenant_feature_flags.tenant_feature_flags_tenant_id_foreign FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE RESTRICT
+constraint tenant_modules.tenant_modules_module_format CHECK ((module ~ '^[a-z][a-z0-9_]*$'::text))
+constraint tenant_modules.tenant_modules_pkey PRIMARY KEY (tenant_id, id)
+constraint tenant_modules.tenant_modules_tenant_id_foreign FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE RESTRICT
+constraint tenant_modules.tenant_modules_tenant_id_module_unique UNIQUE (tenant_id, module)
+constraint tenant_settings.tenant_settings_key_format CHECK ((key ~ '^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$'::text))
+constraint tenant_settings.tenant_settings_pkey PRIMARY KEY (tenant_id, id)
+constraint tenant_settings.tenant_settings_tenant_id_foreign FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE RESTRICT
+constraint tenant_settings.tenant_settings_tenant_id_key_unique UNIQUE (tenant_id, key)
+constraint tenants.tenants_default_locale_allowed CHECK ((default_locale = ANY (ARRAY['cs'::text, 'sk'::text, 'de'::text, 'hu'::text, 'pl'::text, 'en'::text])))
+constraint tenants.tenants_name_not_blank CHECK ((length(btrim(name)) > 0))
+constraint tenants.tenants_pkey PRIMARY KEY (id)
+constraint tenants.tenants_public_id_format CHECK ((public_id ~ '^[A-Za-z0-9_-]{22}$'::text))
+constraint tenants.tenants_public_id_unique UNIQUE (public_id)
+constraint tenants.tenants_slug_format CHECK (((slug)::text ~ '^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$'::text))
+constraint tenants.tenants_slug_unique UNIQUE (slug)
+constraint tenants.tenants_status_allowed CHECK ((status = ANY (ARRAY['active'::text, 'suspended'::text, 'closed'::text])))
+constraint tenants.tenants_timezone_not_blank CHECK ((length(btrim(timezone)) > 0))
+index audit_events.audit_events_pkey CREATE UNIQUE INDEX audit_events_pkey ON ONLY public.audit_events USING btree (id, occurred_at)
+index audit_events.audit_events_tenant_id_occurred_at_index CREATE INDEX audit_events_tenant_id_occurred_at_index ON ONLY public.audit_events USING btree (tenant_id, occurred_at)
+index failed_jobs.failed_jobs_connection_queue_failed_at_index CREATE INDEX failed_jobs_connection_queue_failed_at_index ON public.failed_jobs USING btree (connection, queue, failed_at)
+index failed_jobs.failed_jobs_pkey CREATE UNIQUE INDEX failed_jobs_pkey ON public.failed_jobs USING btree (id)
+index failed_jobs.failed_jobs_uuid_unique CREATE UNIQUE INDEX failed_jobs_uuid_unique ON public.failed_jobs USING btree (uuid)
+index feature_flags.feature_flags_key_unique CREATE UNIQUE INDEX feature_flags_key_unique ON public.feature_flags USING btree (key)
+index feature_flags.feature_flags_pkey CREATE UNIQUE INDEX feature_flags_pkey ON public.feature_flags USING btree (id)
+index job_batches.job_batches_pkey CREATE UNIQUE INDEX job_batches_pkey ON public.job_batches USING btree (id)
+index jobs.jobs_pkey CREATE UNIQUE INDEX jobs_pkey ON public.jobs USING btree (id)
+index jobs.jobs_queue_index CREATE INDEX jobs_queue_index ON public.jobs USING btree (queue)
+index migrations.migrations_pkey CREATE UNIQUE INDEX migrations_pkey ON public.migrations USING btree (id)
+index outbox_messages.outbox_messages_pkey CREATE UNIQUE INDEX outbox_messages_pkey ON public.outbox_messages USING btree (id)
+index outbox_messages.outbox_messages_tenant_id_occurred_at_index CREATE INDEX outbox_messages_tenant_id_occurred_at_index ON public.outbox_messages USING btree (tenant_id, occurred_at)
+index outbox_messages.outbox_messages_unpublished_index CREATE INDEX outbox_messages_unpublished_index ON public.outbox_messages USING btree (available_at) WHERE (published_at IS NULL)
+index partitioned_tables.partitioned_tables_pkey CREATE UNIQUE INDEX partitioned_tables_pkey ON public.partitioned_tables USING btree (table_name)
+index seed_runs.seed_runs_pkey CREATE UNIQUE INDEX seed_runs_pkey ON public.seed_runs USING btree (id)
+index seed_runs.seed_runs_seeder_version_unique CREATE UNIQUE INDEX seed_runs_seeder_version_unique ON public.seed_runs USING btree (seeder, version)
+index tenant_feature_flags.tenant_feature_flags_feature_flag_id_index CREATE INDEX tenant_feature_flags_feature_flag_id_index ON public.tenant_feature_flags USING btree (feature_flag_id)
+index tenant_feature_flags.tenant_feature_flags_pkey CREATE UNIQUE INDEX tenant_feature_flags_pkey ON public.tenant_feature_flags USING btree (tenant_id, id)
+index tenant_feature_flags.tenant_feature_flags_tenant_id_feature_flag_id_unique CREATE UNIQUE INDEX tenant_feature_flags_tenant_id_feature_flag_id_unique ON public.tenant_feature_flags USING btree (tenant_id, feature_flag_id)
+index tenant_modules.tenant_modules_pkey CREATE UNIQUE INDEX tenant_modules_pkey ON public.tenant_modules USING btree (tenant_id, id)
+index tenant_modules.tenant_modules_tenant_id_module_unique CREATE UNIQUE INDEX tenant_modules_tenant_id_module_unique ON public.tenant_modules USING btree (tenant_id, module)
+index tenant_settings.tenant_settings_pkey CREATE UNIQUE INDEX tenant_settings_pkey ON public.tenant_settings USING btree (tenant_id, id)
+index tenant_settings.tenant_settings_tenant_id_key_unique CREATE UNIQUE INDEX tenant_settings_tenant_id_key_unique ON public.tenant_settings USING btree (tenant_id, key)
+index tenants.tenants_pkey CREATE UNIQUE INDEX tenants_pkey ON public.tenants USING btree (id)
+index tenants.tenants_public_id_unique CREATE UNIQUE INDEX tenants_public_id_unique ON public.tenants USING btree (public_id)
+index tenants.tenants_slug_unique CREATE UNIQUE INDEX tenants_slug_unique ON public.tenants USING btree (slug)
+policy audit_events.platform_access cmd=* permissive=yes roles=lumret_platform using (true) check (true)
+policy audit_events.tenant_isolation cmd=* permissive=yes roles=public using ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::bigint)) check ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::bigint))
+policy outbox_messages.platform_access cmd=* permissive=yes roles=lumret_platform using (true) check (true)
+policy outbox_messages.tenant_isolation cmd=* permissive=yes roles=public using ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::bigint)) check ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::bigint))
+policy tenant_feature_flags.platform_access cmd=* permissive=yes roles=lumret_platform using (true) check (true)
+policy tenant_feature_flags.tenant_isolation cmd=* permissive=yes roles=public using ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::bigint)) check ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::bigint))
+policy tenant_modules.platform_access cmd=* permissive=yes roles=lumret_platform using (true) check (true)
+policy tenant_modules.tenant_isolation cmd=* permissive=yes roles=public using ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::bigint)) check ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::bigint))
+policy tenant_settings.platform_access cmd=* permissive=yes roles=lumret_platform using (true) check (true)
+policy tenant_settings.tenant_isolation cmd=* permissive=yes roles=public using ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::bigint)) check ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::bigint))
+policy tenants.platform_access cmd=* permissive=yes roles=lumret_platform using (true) check (true)
+policy tenants.tenant_isolation cmd=* permissive=yes roles=public using ((id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::bigint)) check ((id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::bigint))
+grant audit_events.lumret_app select,insert
+grant audit_events.lumret_platform select,insert
+grant audit_events.lumret_readonly select
+grant failed_jobs.lumret_app select,insert,update,delete
+grant failed_jobs.lumret_platform select,insert,update,delete
+grant failed_jobs.lumret_readonly select
+grant feature_flags.lumret_app select
+grant feature_flags.lumret_platform select,insert,update,delete
+grant feature_flags.lumret_readonly select
+grant job_batches.lumret_app select,insert,update,delete
+grant job_batches.lumret_platform select,insert,update,delete
+grant job_batches.lumret_readonly select
+grant jobs.lumret_app select,insert,update,delete
+grant jobs.lumret_platform select,insert,update,delete
+grant jobs.lumret_readonly select
+grant migrations.lumret_app none
+grant migrations.lumret_platform none
+grant migrations.lumret_readonly none
+grant outbox_messages.lumret_app select,insert
+grant outbox_messages.lumret_platform select,insert,update,delete
+grant outbox_messages.lumret_readonly select
+grant partitioned_tables.lumret_app none
+grant partitioned_tables.lumret_platform select
+grant partitioned_tables.lumret_readonly none
+grant seed_runs.lumret_app none
+grant seed_runs.lumret_platform select,insert,update,delete
+grant seed_runs.lumret_readonly none
+grant tenant_feature_flags.lumret_app select,insert,update,delete
+grant tenant_feature_flags.lumret_platform select,insert,update,delete
+grant tenant_feature_flags.lumret_readonly select
+grant tenant_modules.lumret_app select,insert,update,delete
+grant tenant_modules.lumret_platform select,insert,update,delete
+grant tenant_modules.lumret_readonly select
+grant tenant_settings.lumret_app select,insert,update,delete
+grant tenant_settings.lumret_platform select,insert,update,delete
+grant tenant_settings.lumret_readonly select
+grant tenants.lumret_app select,update
+grant tenants.lumret_platform select,insert,update,delete
+grant tenants.lumret_readonly select
+function lumret_drop_expired_partitions(p_table text, p_today date) security_definer=yes config=[search_path=public, pg_temp TimeZone=UTC] acl=[lumret_owner=X/lumret_owner lumret_platform=X/lumret_owner] body_md5=a5df11ea78941bdd14a5f149b63bb4c6
+function lumret_ensure_partitions(p_table text, p_from date, p_months integer) security_definer=yes config=[search_path=public, pg_temp TimeZone=UTC] acl=[lumret_owner=X/lumret_owner lumret_platform=X/lumret_owner] body_md5=85e3d6cd2e4d2b379b6f25ce5e5fa65a
+extension citext

@@ -8,40 +8,39 @@ incomplete or unverified, never as done.
 
 ## A. Latest handover report
 
-**Date:** 2026-12-01 · **Developer:** Claude Code session 4 (same Linux machine as session 3, for the project owner) · **Session goal:** finish Phase 01 (acceptance criterion 2 "CI green") without starting Phase 02
+**Date:** 2026-12-02 · **Developer:** Claude Code session 4 (Linux machine, for the project owner) · **Session goal:** finish Phase 01, then Phase 02 (owner-approved)
 
-1. **Current phase and task** — Phase **01 Technical foundation** on branch `phase/01-technical-foundation`: **all 9 tasks `[x]`, all 4 acceptance criteria `[x]`**. Remaining boundary steps need the owner: approval → merge into `main` → CI green on `main` → tag `phase-01-complete`. Phase stays `[~]` in PHASE_CHECKLIST until then. Phase 02 **not started**.
-2. **Completed tasks (verified, with evidence in EXECUTION_LOG 2026-12-01)**
-   - **01-T7 / acceptance criterion 2 `[x]`**: GitHub run **46694636521** (push of `89e6e98`, 2026-12-01 16:43 UTC) → success, **8/8 jobs green** incl. `container images` (first time on GitHub) and backend (pint, phpstan, Pest, audit). The earlier failure (46273463901) is fixed by `3da24ea`. `ci.yml` has no `continue-on-error`, `always()` or `|| true` → every gate blocks.
-   - Session 3 work (01-T9, criterion 1, fresh-clone fixes `e122e13`, `3da24ea`) unchanged — see EXECUTION_LOG 2026-11-30.
+1. **Current phase and task** — **Phase 02 Database foundation & seed framework: all 9 tasks `[x]`, all 4 acceptance criteria `[x]`**, branch `phase/02-database-foundation` (pushed, CI green). Waiting for the owner's approval to proceed to Phase 03; then merge into `main` + tag `phase-02-complete`. Phase 01 is `[x]`: merged into `main` (`1cad36f`), tag `phase-01-complete`, CI green on `main` (DEC-013/014).
+2. **Completed tasks (verified, evidence in EXECUTION_LOG 2026-12-01/02)**
+   - 01-T7 / Phase 01 criterion 2: CI run 46694636521 green (8/8).
+   - 02-T1 data model + ERD (`docs/DATA_MODEL.md`) · 02-T2 migration conventions (`Conventions`, `Ddl`, citext, stubs) · 02-T3 roles + RLS (`roles.sql`, `lumret_app`/`pgsql_owner`/`pgsql_platform` connections, `Rls`, `RlsAudit`, `TenantDatabase`; DEC-015) · 02-T4 core tables (tenants, tenant_modules, tenant_settings, feature_flags, tenant_feature_flags, audit_events ⧗, outbox_messages, seed_runs; `PublicId`) · 02-T5 partition management (registry, SECURITY DEFINER functions, `lumret:partitions:maintain` daily) · 02-T6 seed framework (reference data versioned, `DevelopmentSeeder`, demo tenants, tenant-aware factories; DEC-016) · 02-T7 integrity suite (schema snapshot, `SchemaRules`, round trip, `DataInvariants`, `lumret:db:integrity` nightly) · 02-T8 benchmark spike at 1/10 (DEC-017, `docs/benchmarks/BENCHMARK_SPIKE_02.md`) · 02-T9 destructive-command guard + local backup drill + runbook (DEC-018).
+   - Mutation tests recorded for T3 (RLS), T4 (audit append-only), T5 (partition privileges), T6 (production guard), T7 (snapshot, round trip), T9 (guard).
 3. **Incomplete / unverified tasks**
-   - Phase boundary (owner approval, merge into `main`, CI on `main`, tag) — not done; waits for the owner's explicit YES / APPROVED.
-   - F-008 stays `[~]` (per-user persistence Phase 03; design switch → BLK-011, owner decision). Translations cs/sk/de/hu/pl are drafts (native review needed before release).
-   - Independence scan not executed: `.forbidden-terms.local` not yet received from the owner (verify.sh warning).
-4. **Files and modules changed (this session)** — docs only: `DEVELOPER_HANDOVER.md`, `CURRENT_STATUS.md`, `EXECUTION_LOG.md`, `BLOCKERS.md` (BLK-010 closed), `phases/PHASE-01.md` (01-T7 `[x]`, criterion 2 `[x]`). No code changes.
-5. **Git** — branch `phase/01-technical-foundation`; latest code state `121f671`; `89e6e98` (handover docs) was already on `origin` at session start (pushed outside this session) and is the commit CI verified; this session's docs commit follows it. `main` = `b925a16`, tag `phase-00-complete` → `ff7755b`. Phase 01 not merged, no `phase-01-complete` tag (requires owner approval).
-6. **Tests executed and actual results (this session)**
-   - `gh run view 46694636521` → `headSha 89e6e98…`, conclusion `success`; jobs: public runtime, frontend, secret scan, repository verification, API contract lint, workflow lint, backend, container images — all `success`.
-   - `gh api repos/<origin>` → `push: true`.
-   - `bash scripts/dev.sh up` → all 8 containers up, migrations "Nothing to migrate", smoke `/health/ready` 200 `{"database":"ok","redis":"ok"}`, app shell + bundle 200.
-   - `bash scripts/verify.sh` → `RESULT: PASS (1 warning(s))` — warning: no `.forbidden-terms.local`.
-7. **Known bugs and blockers** — no known open bugs. BLK-010 **closed**. Open: BLK-001…004, 006…009 (later phases), BLK-011 (F-008 design switch decision).
-8. **Technical decisions made** — none.
-9. **Environment or setup changes** — none. LUMRET stack **stopped** (`bash scripts/dev.sh down`; data volumes kept). Linux, Docker 29.10.0, Compose v5.8.0, Node 24.15.0.
+   - Phase 02 open sub-items (owner-accepted, BLK-012): full-volume benchmark and backup drill on **staging** (no staging yet, BLK-003).
+   - DEC-016 (demo-tenant owner credentials move to 03-T8) — developer decision, **owner to confirm**.
+   - 02-T6: the red run of `SeedingTest` was not executed before the implementation (compensated by a mutation test) — recorded honestly.
+   - Carried over: F-008 `[~]` (BLK-011), `.forbidden-terms.local` not received (verify.sh warning), translations are drafts.
+4. **Files and modules changed** — `backend/app/Kernel/Database/**` (Conventions, Ddl, Rls, RlsAudit, TenantDatabase, DestructiveCommandGuard, Partitions/*, Integrity/*), `backend/app/Kernel/Ids/PublicId.php`, `backend/app/Kernel/Seeding/*`, `backend/database/migrations/2026_12_02_00000{1..5}_*`, `backend/database/{seeders,factories,schema}/*`, `backend/stubs/*`, `backend/config/database.php`, `backend/routes/console.php`, `backend/phpunit.xml`, tests under `backend/tests/{Unit/Kernel,Feature/Database,Feature/Kernel,Concerns}`; `infra/docker/postgres/roles.sql`, `infra/docker/compose.yml`, `infra/docker/nginx/default.conf` (per-request upstream resolution fix), `infra/benchmark/*`; `scripts/{dev,php,verify,benchmark-spike,backup-drill}.sh`; `.env.example`; `.github/workflows/ci.yml`; docs (DATA_MODEL, ARCHITECTURE link, DEVELOPMENT_RULES §6, README, phases 01–03, PHASE_CHECKLIST, DECISIONS DEC-013…018, BLOCKERS BLK-010 closed / BLK-012, runbooks, benchmarks).
+5. **Git** — `phase/02-database-foundation` @ `04cf161` (+ this handover commit), pushed; all task branches `phase/02/t1…t9` and `phase/01/t9-fresh-clone-fixes` pushed. `main` = `1cad36f` (Phase 01 merge), tags `phase-00-complete`, `phase-01-complete` (pushed). Phase 02 not yet merged into `main`, no `phase-02-complete` tag (needs approval).
+6. **Tests executed and actual results** — final `bash scripts/dev.sh check` → exit 0: Pint PASS, PHPStan `[OK] No errors`, **Pest 161 passed (507 assertions)**, frontend Vitest 66 passed, runtime 11 passed, bundle 121.3 kB ≤ 250 kB, audits 0, verify.sh PASS (1 warning). GitHub `ci` on `04cf161` (run 46921545452) → success 8/8; every earlier Phase 02 merge commit green. `backup-drill.sh` PASS; `benchmark-spike.sh 0.1 20` results in the report.
+7. **Known bugs and blockers** — no open bugs. Fixed this session: nginx stale api IP after api recreation (502); `$_SERVER` override of phpunit env. Blockers: BLK-012 (staging), BLK-003 (hosting), BLK-009 (retention/RPO/RTO, performance targets), BLK-011 (F-008), BLK-001/002/004/006/007/008 later phases. BLK-010 closed.
+8. **Technical decisions made** — DEC-013 (Phase 02 approval), DEC-014 (Phase 01 merged now), DEC-015 (roles without BYPASSRLS, provisioning outside migrations), DEC-016 (demo credentials → 03-T8, owner to confirm), DEC-017 (scaled benchmark), DEC-018 (local drill + guard).
+9. **Environment or setup changes** — `.env` gains `LUMRET_DB_APP_PASSWORD` / `LUMRET_DB_PLATFORM_PASSWORD` (generated automatically by `dev.sh up`/`setup` on existing checkouts); the app connects as `lumret_app`; migrations: `php artisan migrate --database=pgsql_owner` (dev.sh does it); `dev.sh up` also seeds reference data + demo tenants; `php.sh` runs with `APP_ENV=local`. Stack is **running** (`bash scripts/dev.sh down` to stop).
 10. **Exact next recommended task**
-    1. Ask the owner: *"Phase 01 is complete. All required acceptance criteria have passed. Do you approve proceeding to Phase 02?"* (mention the open owner items: BLK-011 for F-008, `.forbidden-terms.local`).
-    2. After an explicit YES / APPROVED (quote it in EXECUTION_LOG): `git checkout main && git merge --no-ff phase/01-technical-foundation`, push `main` (authorized push), confirm the `ci` and `verify` runs on `main` are green, then `git tag -a phase-01-complete -m "..."` and push the tag. Set Phase 01 `[x]` in PHASE_CHECKLIST.
-    3. Only then create `phase/02-<slug>` from `main` and start Phase 02 (`docs/phases/PHASE-02.md`).
+    1. Ask the owner: *"Phase 02 is complete. All required acceptance criteria have passed. Do you approve proceeding to Phase 03?"* — mention BLK-012 (staging follow-ups) and DEC-016 (confirm).
+    2. After an explicit YES / APPROVED: merge `phase/02-database-foundation` into `main` (`--no-ff`), push, confirm CI green on `main`, tag `phase-02-complete` and push it; set Phase 02 `[x]` in PHASE_CHECKLIST.
+    3. Then branch `phase/03-<slug>` from `main` and start Phase 03 (`docs/phases/PHASE-03.md`); 03-T8 includes the demo-tenant owner credentials.
 11. **Commands to verify the current project**
     ```bash
-    git fetch && git checkout phase/01-technical-foundation
+    git fetch && git checkout phase/02-database-foundation
     git status && git log --oneline -15
     bash scripts/verify.sh
-    bash scripts/dev.sh setup     # first time: .env, images, dependencies, stack, migrations, smoke test
+    bash scripts/dev.sh setup     # first time (also provisions DB roles, migrates as owner, seeds)
     bash scripts/dev.sh check     # every local CI gate
-    bash scripts/dev.sh smoke     # stack is up: /health/ready 200 + app shell
-    gh run list --branch phase/01-technical-foundation --limit 5
-    bash scripts/handover-snapshot.sh
+    bash scripts/dev.sh smoke
+    bash scripts/php.sh php artisan lumret:db:integrity
+    bash scripts/backup-drill.sh
+    gh run list --branch phase/02-database-foundation --limit 5
     ```
 
 ### Discrepancies found at session start (session 4, 2026-12-01)

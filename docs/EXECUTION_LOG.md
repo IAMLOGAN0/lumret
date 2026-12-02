@@ -171,3 +171,93 @@ decisions · open issues. Never edit past entries; correct them with a new entry
 - Stack: `bash scripts/dev.sh up` → 8 containers, "Nothing to migrate", smoke `/health/ready` 200, app shell + bundle 200; then `bash scripts/dev.sh down` on the owner's request.
 - `bash scripts/verify.sh` → `RESULT: PASS (1 warning(s))` (no `.forbidden-terms.local`).
 - Phase boundary: not merged, not tagged — owner approval required. Phase 02 not started.
+
+## 2026-12-01 · Claude Code session 4 · Phase 02 started — owner approval
+- Owner: *"we marge later start Phase 02."* — asked whether this is the owner's approval for the exception (start before the Phase 01 merge/tag) → answered **"Yes, owner approves"**. Recorded as DEC-013.
+- `git checkout -b phase/02-database-foundation phase/01-technical-foundation` → `git rev-list --count phase/01-technical-foundation..HEAD` = 0. Phase 01 merge into `main` and tag `phase-01-complete` deferred (owed).
+
+## 2026-12-01 · Claude Code session 4 · 02-T1 Logical data model and ERD v1
+- Task branch `phase/02/t1-data-model` from `phase/02-database-foundation` (`rev-list --count` = 0).
+- `docs/DATA_MODEL.md`: naming and type rules, four database roles (owner/app/platform/readonly), RLS template (`force`, policy on `nullif(current_setting('app.tenant_id', true), '')::bigint` → zero rows without context), monthly partitioning plan with retention proposals, Phase 02 tables column-level + Mermaid ERD (tenants, tenant_modules, tenant_settings, feature_flags, tenant_feature_flags, audit_events ⧗, outbox_messages, seed_runs), entity-level model of all later modules, open points (BLK-001 collation, retention sign-off, key management).
+- Design choices recorded in the model: `text + check` instead of PostgreSQL enums; `tenants` RLS on `id`; nullable `tenant_id` only in `audit_events`/`outbox_messages` (platform records), listed as known exceptions for the 02-T3 check; `tenant_feature_flags` added next to `feature_flags` for per-tenant overrides.
+- `scripts/verify.sh` requires `docs/DATA_MODEL.md` (22 → 23 required files). Negative test: file moved away → `[FAIL] missing or empty: docs/DATA_MODEL.md`, `RESULT: FAIL`; restored → `RESULT: PASS (1 warning(s))`.
+- **02-T1 → `[x]`.**
+
+## 2026-12-02 · Claude Code session 4 · Phase 01 checkpoint
+- After 02-T1 was merged, `bash scripts/verify.sh` → `[FAIL] 2 phases in progress (max 1)` (Phase 01 `[~]` pending checkpoint, Phase 02 `[~]`). The check was not changed. Owner asked: merge+tag now / new state / pause Phase 02 → **"Merge + tag Phase 01 now"** (DEC-014).
+- `main` = `origin/main` = `b925a16` → `git merge --no-ff phase/01-technical-foundation` → `1cad36f`; `git diff main phase/01-technical-foundation` empty (tree = CI-verified `191d015`). Annotated tag `phase-01-complete` → `1cad36f`. `verify.sh` on `main` → `PASS (1 warning)`.
+- `main` merged into `phase/02-database-foundation` (`8acc217`). PHASE_CHECKLIST: Phase 01 `[x]`.
+- Not pushed: `main` and the tag wait for the owner's push authorization; "CI green on `main`" is confirmed after that push.
+
+## 2026-12-02 · Claude Code session 4 · 02-T2 Migration conventions
+- Task branch `phase/02/t2-migration-conventions` from `phase/02-database-foundation` (`rev-list --count` = 0). Infrastructure only (`compose up -d --wait postgres redis`).
+- Tests first: `DdlTest`, `MigrationConventionsTest`, `MigrationFilesTest` → `25 failed, 4 passed` (classes missing).
+- Implementation: `App\Kernel\Database\Conventions` (identity always, tenant keys, composite tenant FK with restrict, citext, timestamptz), `App\Kernel\Database\Ddl` (allowed-values/check constraints from validated identifiers and values), citext migration, convention migration stubs, DATA_MODEL §8 (rules + enforcement, expand/contract steps).
+- `pest tests/Unit/Kernel/Database tests/Feature/Database` → 29 passed (68 assertions). Negative test: probe migration (no strict types, `DB::statement("drop table $t")`) → 2 failed; probe removed. `php artisan make:migration create_probe_items_table` → stub with `Conventions::tenantKeys`; probe removed.
+- First `dev.sh check`: PHPStan 5 errors in the new test (mixed types) → fixed with typed query-builder calls. Second `dev.sh check` → exit 0: Pint PASS 66 files, PHPStan `[OK] No errors`, Pest 96 passed (242 assertions), frontend 66 + runtime 11 passed, 121.3 kB ≤ 250 kB, audits 0, verify.sh PASS (1 warning).
+- **02-T2 → `[x]`.**
+
+## 2026-12-02 · Claude Code session 4 · Push, CI on main, 02-T3 Roles and RLS
+- Owner: *"yes push and continue 02-T3"*. Pushed `main` (`b925a16..1cad36f`), tag `phase-01-complete`, `phase/02-database-foundation`. GitHub `ci` on `main` @ `1cad36f` → **success** (Phase 01 "CI green on `main`" confirmed); on `phase/02-database-foundation` @ `48da04a` → success; on task branch `phase/02/t2-migration-conventions` → success. Run on `phase/02/t1-data-model` @ `ec0571b` → failure, only "repository verification: 2 phases in progress" — the state before the Phase 01 checkpoint (`55d4e03`), already fixed; all later commits green.
+- Task branch `phase/02/t3-roles-rls` from the phase branch (`rev-list --count` = 0).
+- `roles.sql` run twice locally (probe passwords) → roles created, then only altered: `lumret_app|login|nobypassrls`, `lumret_platform|login|nobypassrls`, `lumret_readonly|nologin`.
+- `bash scripts/dev.sh up` → `.env` gained `LUMRET_DB_APP_PASSWORD`/`LUMRET_DB_PLATFORM_PASSWORD` (generated), roles provisioned with them, app containers up, `migrate --database=pgsql_owner` ran `enable_citext_extension` and `grant_application_roles`, smoke `/health/ready` 200. In the api container `select current_user` → `lumret_app`; `migrate:status` as the app role → no output (no access to `migrations`).
+- `pest` → 112 passed (281 assertions). Mutation: `tenant_isolation` policy changed to `using (true) with check (true)` → `RowLevelSecurityTest` 7 failed / 5 passed; restored (no diff).
+- `dev.sh check` #1: Pint 1 style issue (import) → `pint` fixed; #2: PHPStan 1 error (mixed property) → fixed; #3 → exit 0: Pint PASS 73 files, PHPStan `[OK] No errors`, Pest 112 passed, frontend 66 / runtime 11 passed, budgets PASS, audits 0, verify.sh PASS (1 warning).
+- DEC-015 recorded. **02-T3 → `[x]`.**
+
+## 2026-12-02 · Claude Code session 4 · 02-T3 CI, 02-T4 Core tables
+- GitHub `ci` on `phase/02-database-foundation` @ `f705abd` (02-T3 merge, run 46911967580) → success, 8/8 jobs (incl. the new `roles.sql` step on the runner).
+- Task branch `phase/02/t4-core-tables` (`rev-list --count` = 0). LUMRET stack had been stopped outside the session → `compose up -d --wait postgres redis`.
+- Probe on PostgreSQL 16.16: identity column on a partitioned table + default partition → insert OK (rolled back) → `audit_events` keeps the identity convention.
+- Tests written first (`CoreTablesTest`, `PublicIdTest`), then migration `create_core_tables`, `PublicId`, `Conventions::belongsToTenant`. `pest tests/Unit/Kernel tests/Feature/Database` → 79 passed (180 assertions).
+- Mutation: `revoke update, delete, truncate on audit_events` removed → "audit events are append only" failed; restored.
+- Reversibility on `lumret_test`: `migrate:rollback --step=1` → DONE, `migrate` → DONE.
+- `dev.sh check` → exit 0: PHPStan `[OK] No errors`, Pest 125 passed (333 assertions), frontend/runtime/OpenAPI gates green, verify.sh PASS (1 warning).
+- **02-T4 → `[x]`.**
+
+## 2026-12-02 · Claude Code session 4 · 02-T5 Partition management
+- Task branch `phase/02/t5-partitions` (`rev-list --count` = 0). Tests first: `PartitionMaintenanceTest` → 10 failed.
+- Design: partition DDL needs the owner, maintenance runs as `lumret_platform` → owner-owned `SECURITY DEFINER` functions limited to the `partitioned_tables` registry, `set timezone = 'UTC'`, `revoke all` on each new partition. `RlsAudit` extended: directly accessible partitions are violations.
+- Issues found and fixed: (1) `DB::unprepared` and a concatenated `DB::statement` violated the 02-T2 migration-file rules → literal `DB::statement` calls; (2) `create function` failed on re-run because `migrate:fresh` keeps functions → `create or replace`; (3) test used `pluck(DB::raw(...))` → `selectRaw ... as part`; (4) command test could not fail as written (first run created the month) → split into two tests; (5) PHPStan 6 errors in the test → typed helpers.
+- `pest tests/Feature/Database` → 44 passed (168 assertions). Mutation: revoke on new partitions removed → 2 failed; restored → 44 passed.
+- `migrate:rollback --step=1` + `migrate` on `lumret_test` → DONE/DONE. Dev DB `migrate --database=pgsql_owner` → core tables + partition management DONE; `lumret:partitions:maintain` → `audit_events: ok (created: none; dropped: none)`; `schedule:list` shows the 02:15 job.
+- `dev.sh check` → exit 0: PHPStan `[OK] No errors`, Pest 135 passed (377 assertions), verify.sh PASS (1 warning).
+- **02-T5 → `[x]`.**
+
+## 2026-12-02 · Claude Code session 4 · 02-T6 Seed framework (+ nginx upstream fix)
+- Task branch `phase/02/t6-seed-framework` (`rev-list --count` = 0). GitHub `ci` on the phase branch @ `10cad5d` (02-T4) → success.
+- `SeedingTest` written first; the implementation was written before running it, so **no red run was recorded**. Compensating mutation: `DevelopmentSeeder` guard set to `if (false)` → 1 failed ("development seeders refuse production"), restored → 8 passed (22 assertions). Helper `seed()` collided with Laravel's TestCase method → renamed `runSeeder()`.
+- Real commands: `php.sh env APP_ENV=production php artisan db:seed --class=...DemoTenantsSeeder --force` → `SeedingRefused` ("refuses to run in production"). Note: `php.sh` sets no `APP_ENV`, so Laravel defaults to production there and `db:seed` via `php.sh` seeds reference data only (correct behaviour); development seeding runs in the api container (`APP_ENV=local`) from `dev.sh up`.
+- `dev.sh up` (seeding step added): "Reference data version 1 already applied", "Demo tenant demo-alpha ready", "Demo tenant demo-beta ready" — then smoke **failed: `/health/ready` 502**. Cause: the api container was recreated (new IP) while `web` kept running, and nginx had resolved `api:9000` once at start (pre-existing since 01-T6). Fix (`fix(infra)` commit): `resolver 127.0.0.11 valid=10s` + variable `fastcgi_pass`. Verified: `dev.sh up` smoke OK, then `compose up -d --force-recreate api` alone → smoke OK (the case that gave 502).
+- `dev.sh check` #1/#2: PHPStan 2 then 1 errors in the test (mixed) → fixed; #3 → exit 0: PHPStan `[OK] No errors`, Pest 143 passed (408 assertions), verify.sh PASS (1 warning).
+- DEC-016 (demo-tenant owner credentials move to 03-T8; owner to confirm). **02-T6 → `[x]`.**
+
+## 2026-12-02 · Claude Code session 4 · 02-T7 Data-integrity suite
+- Task branch `phase/02/t7-integrity-suite` (`rev-list --count` = 0). GitHub `ci` on the phase branch @ `519a4ab` (02-T5) → success.
+- Implemented `SchemaSnapshot`, `SchemaRules`, `DataInvariants`, commands `lumret:db:integrity` (nightly 03:00 UTC) and `lumret:db:schema-snapshot`.
+- First `lumret:db:integrity` on `lumret_test` → 1 violation: FK `tenant_feature_flags.feature_flag_id` without a supporting index (02-T4 gap). Fixed by a new migration (merged migrations are not edited) → `Database integrity: OK`. Snapshot written (230 lines) and reviewed (tables, policies, privilege matrix, functions).
+- Tests: `SchemaIntegrityTest` + `DataIntegrityTest` → database suite 61 passed (242 assertions). Mutations: (1) index migration moved away → 4 failed (snapshot + rules); (2) `down()` of `create_core_tables` without `dropIfExists('seed_runs')` → round trip failed; both restored, `migrate:fresh` on `lumret_test`, 61 passed.
+- `dev.sh check` #1: PHPStan 3 errors → fixed (typed helper, explicit `->run()` for the migrate commands); #2 → exit 0: PHPStan `[OK] No errors`, Pest 152 passed (451 assertions), verify.sh PASS (1 warning).
+- **02-T7 → `[x]`.**
+
+## 2026-12-02 · Claude Code session 4 · 02-T8 Benchmark spike (scaled)
+- Owner decisions: 02-T8 "Scaled local spike" (DEC-017), 02-T9 "Local drill + guard" (DEC-018). GitHub `ci` on the phase branch @ `b1ce223` (02-T7) → success; @ `03d894e` (02-T6) → success.
+- Task branch `phase/02/t8-benchmark-spike` (`rev-list --count` = 0). Harness: `scripts/benchmark-spike.sh`, `infra/benchmark/{schema,load,bench}.sql`.
+- Dry run `benchmark-spike.sh 0.0002 5` → OK in 4 s (found: frequency check cannot prune partitions on `sent_at`).
+- `benchmark-spike.sh 0.1 20` → load 463 s, total 501 s, 4 903 MB; largest tenant 854 313 responses. p95: lists 1.3–16.6 ms, raw-answer NPS by month 2 801.9 ms, roll-up NPS by month 618.6 ms, by division 247.6 ms, frequency 11.1 ms, claim 10.3 ms, comment search 56.0 ms. Report with extrapolation and findings: `docs/benchmarks/BENCHMARK_SPIKE_02.md`; raw log committed.
+- Acceptance "benchmark queries meet targets" → met at 1/10 scale (raw-answer dashboards excluded by design); full volume on staging open.
+- User: "the branch you create also push them" → pushed `phase/01/t9-fresh-clone-fixes`, `phase/02/t3`…`t7` task branches; task branches are pushed from now on.
+- **02-T8 → `[x]`.**
+
+## 2026-12-02 · Claude Code session 4 · 02-T9 Destructive-command guard and backup/restore drill
+- Task branch `phase/02/t9-backup-guard` from the phase branch (`rev-list --count` = 0); guard, test, drill script and runbook were drafted on the 02-T8 branch while the benchmark ran (not committed there).
+- `DestructiveCommandGuard` (Laravel `DB::prohibitDestructiveCommands` unless `local`/`testing`), applied in `KernelServiceProvider::boot`. Tests 7 passed (45 assertions); mutation `prohibitDestructiveCommands(false)` → 5 failed; restored.
+- `php.sh` now sets `APP_ENV=local` (the tool container defaulted to production, which the guard would block). Side effect found by `dev.sh check`: SeedingTest saw environment `local` — Laravel reads `$_SERVER` before `$_ENV`, so phpunit's forced `<env>` did not win over a container variable. Fix: `<server>` pins for `APP_ENV`, `DB_CONNECTION`, `DB_DATABASE`, `DB_URL`. Proof: `TestEnvironmentTest` with `DB_DATABASE=lumret APP_ENV=production` passed in → passes; with the old phpunit.xml (stashed) → fails. (Before this fix no test run had a container `APP_ENV`/`DB_DATABASE`, so the dev database was never at risk; dev tenants verified intact.)
+- `dev.sh up` → migration `000005` applied to the dev DB, seeding idempotent, smoke 200. `bash scripts/backup-drill.sh` → counts identical for 13 tables, `schema-snapshot --check` matches, `lumret:db:integrity` OK, dump 68 K / 369 ms, restore 1 054 ms; scratch DB and dump removed (verified).
+- `dev.sh check` → exit 0: PHPStan `[OK] No errors`, Pest 161 passed (507 assertions), verify.sh PASS (1 warning).
+- BLK-012 opened (staging for the full-volume benchmark and the staging drill). **02-T9 → `[x]`** (local scope, DEC-018). All Phase 02 acceptance criteria `[x]`.
+
+## 2026-12-02 · Claude Code session 4 · Phase 02 complete — handover
+- GitHub `ci` on `phase/02-database-foundation` @ `04cf161` (run 46921545452) → success, 8/8 jobs. All 9 tasks and 4 acceptance criteria `[x]`; open staging sub-items tracked as BLK-012.
+- DEVELOPER_HANDOVER §A rewritten (11 items), CURRENT_STATUS updated. Not merged into `main`, not tagged: waiting for the owner's approval of Phase 03.

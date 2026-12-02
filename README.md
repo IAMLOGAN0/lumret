@@ -33,13 +33,15 @@ runs the migrations, and finishes with a smoke test. When it succeeds:
 
 ## Everyday commands
 ```bash
-bash scripts/dev.sh up       # start everything (rebuilds changed images), then smoke test
+bash scripts/dev.sh up       # start everything (rebuilds changed images), migrate, seed reference data + demo tenants, smoke test
 bash scripts/dev.sh down     # stop all containers (data volumes are kept)
 bash scripts/dev.sh smoke    # /health/ready 200 + app shell and bundle load
 bash scripts/dev.sh test     # backend, frontend and runtime tests
 bash scripts/dev.sh check    # every local CI gate: lint, static analysis, tests, builds, size budgets, audits
 bash scripts/dev.sh verify   # repository verification (docs, checklists, secrets, independence, structure)
 bash scripts/php.sh <cmd>    # any PHP/Composer/artisan command in the PHP 8.4 container, e.g. php artisan about
+bash scripts/php.sh php artisan migrate --database=pgsql_owner   # migrations run as the schema owner (the app role has no DDL)
+bash scripts/php.sh env DB_DATABASE=lumret_test php artisan lumret:db:schema-snapshot   # after a migration: refresh the schema snapshot, review, commit
 ```
 
 ## Repository layout

@@ -65,8 +65,12 @@ jobs:
     env:
       DB_HOST: 127.0.0.1
       DB_PORT: "5432"
-      DB_USERNAME: lumret_owner
-      DB_PASSWORD: ci-only-password
+      DB_USERNAME: lumret_app
+      DB_PASSWORD: ci-only-app-password
+      DB_OWNER_USERNAME: lumret_owner
+      DB_OWNER_PASSWORD: ci-only-password
+      DB_PLATFORM_USERNAME: lumret_platform
+      DB_PLATFORM_PASSWORD: ci-only-platform-password
       REDIS_HOST: 127.0.0.1
       REDIS_PORT: "6379"
     steps:
@@ -83,6 +87,13 @@ jobs:
         run: composer lint
       - name: static analysis (phpstan max)
         run: composer analyse
+      - name: database roles (infra/docker/postgres/roles.sql)
+        env:
+          PGPASSWORD: ci-only-password
+        run: >-
+          psql -h 127.0.0.1 -U lumret_owner -d lumret_test -q
+          -v app_password=ci-only-app-password -v platform_password=ci-only-platform-password
+          -f ../infra/docker/postgres/roles.sql
       - name: tests (unit, arch, contract, feature/integration)
         run: vendor/bin/pest
       - name: dependency audit

@@ -14,7 +14,7 @@ echo "1. Required documents"
 required="CLAUDE.md README.md .gitignore .env.example docs/PROJECT_OVERVIEW.md docs/ARCHITECTURE.md docs/DEVELOPMENT_RULES.md
 docs/MASTER_ROADMAP.md docs/PHASE_CHECKLIST.md docs/FEATURE_CHECKLIST.md docs/DEPENDENCIES.md docs/CURRENT_STATUS.md
 docs/DEVELOPER_HANDOVER.md docs/EXECUTION_LOG.md docs/DECISIONS_LOG.md docs/BLOCKERS.md docs/TESTING_STRATEGY.md
-docs/QUALITY_CHECKLIST.md docs/requirements/BUSINESS_RULES.md docs/requirements/INTEGRATIONS.md infra/docker/compose.yml"
+docs/QUALITY_CHECKLIST.md docs/DATA_MODEL.md docs/requirements/BUSINESS_RULES.md docs/requirements/INTEGRATIONS.md infra/docker/compose.yml"
 missing=0
 for f in $required; do
   if [ ! -s "$f" ]; then bad "missing or empty: $f"; missing=1; fi
@@ -86,7 +86,7 @@ fi
 
 echo "7. Infrastructure configuration"
 if command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then
-  if LUMRET_DB_PASSWORD=verify LUMRET_S3_ROOT_PASSWORD=verify docker compose -f infra/docker/compose.yml --profile app config --quiet 2>/tmp/lumret-compose.err; then
+  if LUMRET_DB_PASSWORD=verify LUMRET_DB_APP_PASSWORD=verify LUMRET_DB_PLATFORM_PASSWORD=verify LUMRET_S3_ROOT_PASSWORD=verify docker compose -f infra/docker/compose.yml --profile app config --quiet 2>/tmp/lumret-compose.err; then
     ok "compose file valid (infrastructure + app profile)"
   else
     bad "compose file invalid: $(head -3 /tmp/lumret-compose.err)"
