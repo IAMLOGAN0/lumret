@@ -23,11 +23,26 @@ final readonly class RlsAudit
      */
     public function violations(): array
     {
+        return [
+            ...$this->scoped('tenant_isolation', 'app.tenant_id', "c.relname = 'tenants' or exists (select 1 from pg_attribute a where a.attrelid = c.oid and a.attname = 'tenant_id' and not a.attisdropped)"),
+            ...$this->scoped('user_isolation', 'app.user_id', "c.relname = 'users' or (exists (select 1 from pg_attribute a where a.attrelid = c.oid and a.attname = 'user_id' and not a.attisdropped) and not exists (select 1 from pg_attribute a where a.attrelid = c.oid and a.attname = 'tenant_id' and not a.attisdropped))"),
+            ...$this->accessiblePartitions(),
+        ];
+    }
+
+    /**
+     * Tables selected by $scope must have RLS enabled + forced, the isolation policy reading $setting, and
+     * platform_access. Tenant tables: `tenant_id` (+ `tenants`). User tables: `user_id` without `tenant_id` (+ `users`).
+     *
+     * @return list<string>
+     */
+    private function scoped(string $policy, string $setting, string $scope): array
+    {
         $tables = $this->db->select(
             "select c.relname as name, c.relrowsecurity as enabled, c.relforcerowsecurity as forced,
-                    coalesce((select bool_or(p.polname = 'tenant_isolation'
-                                             and pg_get_expr(p.polqual, p.polrelid) like '%app.tenant_id%'
-                                             and pg_get_expr(p.polwithcheck, p.polrelid) like '%app.tenant_id%')
+                    coalesce((select bool_or(p.polname = ?
+                                             and pg_get_expr(p.polqual, p.polrelid) like ?
+                                             and pg_get_expr(p.polwithcheck, p.polrelid) like ?)
                                 from pg_policy p where p.polrelid = c.oid), false) as has_isolation,
                     coalesce((select bool_or(p.polname = 'platform_access')
                                 from pg_policy p where p.polrelid = c.oid), false) as has_platform
@@ -36,10 +51,9 @@ final readonly class RlsAudit
               where n.nspname = 'public'
                 and c.relkind in ('r', 'p')
                 and not c.relispartition
-                and (c.relname = 'tenants'
-                     or exists (select 1 from pg_attribute a
-                                 where a.attrelid = c.oid and a.attname = 'tenant_id' and not a.attisdropped))
+                and ({$scope})
               order by c.relname",
+            [$policy, "%{$setting}%", "%{$setting}%"],
         );
 
         $violations = [];
@@ -49,7 +63,7 @@ final readonly class RlsAudit
             $checks = [
                 'enabled' => 'row level security not enabled',
                 'forced' => 'row level security not forced',
-                'has_isolation' => 'policy tenant_isolation missing',
+                'has_isolation' => "policy {$policy} missing",
                 'has_platform' => 'policy platform_access missing',
             ];
             foreach ($checks as $column => $problem) {
@@ -59,6 +73,15 @@ final readonly class RlsAudit
             }
         }
 
+        return $violations;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function accessiblePartitions(): array
+    {
+        $violations = [];
         // A partition queried directly does not apply its parent's policies, so no role may read or write it.
         $partitions = $this->db->select(
             "select c.relname as name

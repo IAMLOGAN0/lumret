@@ -4,14 +4,19 @@ table failed_jobs rls=no force=no
 table feature_flags rls=no force=no
 table job_batches rls=no force=no
 table jobs rls=no force=no
+table mfa_recovery_codes rls=yes force=yes
 table migrations rls=no force=no
 table outbox_messages rls=yes force=yes
 table partitioned_tables rls=no force=no
+table password_reset_tokens rls=yes force=yes
 table seed_runs rls=no force=no
 table tenant_feature_flags rls=yes force=yes
 table tenant_modules rls=yes force=yes
 table tenant_settings rls=yes force=yes
 table tenants rls=yes force=yes
+table user_invitations rls=yes force=yes
+table user_mfa_totp rls=yes force=yes
+table users rls=yes force=yes
 column audit_events.id bigint not null identity always
 column audit_events.tenant_id bigint
 column audit_events.occurred_at timestamp with time zone not null default CURRENT_TIMESTAMP
@@ -53,6 +58,11 @@ column jobs.attempts smallint not null
 column jobs.reserved_at integer
 column jobs.available_at integer not null
 column jobs.created_at integer not null
+column mfa_recovery_codes.id bigint not null identity always
+column mfa_recovery_codes.user_id bigint not null
+column mfa_recovery_codes.code_hash text not null
+column mfa_recovery_codes.used_at timestamp(0) with time zone
+column mfa_recovery_codes.created_at timestamp(0) with time zone not null default CURRENT_TIMESTAMP
 column migrations.id integer not null default nextval('migrations_id_seq'::regclass)
 column migrations.migration character varying(255) not null
 column migrations.batch integer not null
@@ -70,6 +80,12 @@ column partitioned_tables.retention_months integer
 column partitioned_tables.months_ahead integer not null default 3
 column partitioned_tables.created_at timestamp(0) with time zone not null default CURRENT_TIMESTAMP
 column partitioned_tables.updated_at timestamp(0) with time zone not null default CURRENT_TIMESTAMP
+column password_reset_tokens.id bigint not null identity always
+column password_reset_tokens.user_id bigint not null
+column password_reset_tokens.token_hash text not null
+column password_reset_tokens.expires_at timestamp(0) with time zone not null
+column password_reset_tokens.used_at timestamp(0) with time zone
+column password_reset_tokens.created_at timestamp(0) with time zone not null default CURRENT_TIMESTAMP
 column seed_runs.id bigint not null identity always
 column seed_runs.seeder text not null
 column seed_runs.version text not null
@@ -104,6 +120,37 @@ column tenants.default_locale text not null default 'cs'::text
 column tenants.timezone text not null default 'Europe/Prague'::text
 column tenants.created_at timestamp(0) with time zone not null default CURRENT_TIMESTAMP
 column tenants.updated_at timestamp(0) with time zone not null default CURRENT_TIMESTAMP
+column user_invitations.tenant_id bigint not null
+column user_invitations.id bigint not null identity always
+column user_invitations.email citext not null
+column user_invitations.token_hash text not null
+column user_invitations.invited_by_user_id bigint
+column user_invitations.expires_at timestamp(0) with time zone not null
+column user_invitations.accepted_at timestamp(0) with time zone
+column user_invitations.accepted_user_id bigint
+column user_invitations.revoked_at timestamp(0) with time zone
+column user_invitations.created_at timestamp(0) with time zone not null default CURRENT_TIMESTAMP
+column user_invitations.updated_at timestamp(0) with time zone not null default CURRENT_TIMESTAMP
+column user_mfa_totp.user_id bigint not null
+column user_mfa_totp.secret text not null
+column user_mfa_totp.confirmed_at timestamp(0) with time zone
+column user_mfa_totp.last_used_step bigint
+column user_mfa_totp.created_at timestamp(0) with time zone not null default CURRENT_TIMESTAMP
+column user_mfa_totp.updated_at timestamp(0) with time zone not null default CURRENT_TIMESTAMP
+column users.id bigint not null identity always
+column users.public_id text not null
+column users.email citext not null
+column users.name text not null
+column users.password text not null
+column users.status text not null default 'active'::text
+column users.locale text not null default 'cs'::text
+column users.is_platform_admin boolean not null default false
+column users.auth_version integer not null default 1
+column users.email_verified_at timestamp(0) with time zone
+column users.last_login_at timestamp(0) with time zone
+column users.created_at timestamp(0) with time zone not null default CURRENT_TIMESTAMP
+column users.updated_at timestamp(0) with time zone not null default CURRENT_TIMESTAMP
+column users.deleted_at timestamp(0) with time zone
 constraint audit_events.audit_events_action_format CHECK ((action ~ '^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$'::text))
 constraint audit_events.audit_events_actor_type_allowed CHECK ((actor_type = ANY (ARRAY['user'::text, 'api_client'::text, 'system'::text, 'platform'::text])))
 constraint audit_events.audit_events_pkey PRIMARY KEY (id, occurred_at)
@@ -115,6 +162,9 @@ constraint feature_flags.feature_flags_key_unique UNIQUE (key)
 constraint feature_flags.feature_flags_pkey PRIMARY KEY (id)
 constraint job_batches.job_batches_pkey PRIMARY KEY (id)
 constraint jobs.jobs_pkey PRIMARY KEY (id)
+constraint mfa_recovery_codes.mfa_recovery_codes_pkey PRIMARY KEY (id)
+constraint mfa_recovery_codes.mfa_recovery_codes_user_id_code_hash_unique UNIQUE (user_id, code_hash)
+constraint mfa_recovery_codes.mfa_recovery_codes_user_id_foreign FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 constraint migrations.migrations_pkey PRIMARY KEY (id)
 constraint outbox_messages.outbox_messages_attempts_non_negative CHECK ((attempts >= 0))
 constraint outbox_messages.outbox_messages_event_type_format CHECK ((event_type ~ '^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$'::text))
@@ -124,6 +174,10 @@ constraint partitioned_tables.partitioned_tables_months_ahead_range CHECK (((mon
 constraint partitioned_tables.partitioned_tables_pkey PRIMARY KEY (table_name)
 constraint partitioned_tables.partitioned_tables_retention_positive CHECK (((retention_months IS NULL) OR (retention_months > 0)))
 constraint partitioned_tables.partitioned_tables_table_name_format CHECK ((table_name ~ '^[a-z][a-z0-9_]{0,50}$'::text))
+constraint password_reset_tokens.password_reset_tokens_pkey PRIMARY KEY (id)
+constraint password_reset_tokens.password_reset_tokens_token_hash_format CHECK ((token_hash ~ '^[0-9a-f]{64}$'::text))
+constraint password_reset_tokens.password_reset_tokens_token_hash_unique UNIQUE (token_hash)
+constraint password_reset_tokens.password_reset_tokens_user_id_foreign FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 constraint seed_runs.seed_runs_pkey PRIMARY KEY (id)
 constraint seed_runs.seed_runs_seeder_version_unique UNIQUE (seeder, version)
 constraint tenant_feature_flags.tenant_feature_flags_feature_flag_id_foreign FOREIGN KEY (feature_flag_id) REFERENCES feature_flags(id) ON DELETE RESTRICT
@@ -147,6 +201,24 @@ constraint tenants.tenants_slug_format CHECK (((slug)::text ~ '^[a-z0-9]([a-z0-9
 constraint tenants.tenants_slug_unique UNIQUE (slug)
 constraint tenants.tenants_status_allowed CHECK ((status = ANY (ARRAY['active'::text, 'suspended'::text, 'closed'::text])))
 constraint tenants.tenants_timezone_not_blank CHECK ((length(btrim(timezone)) > 0))
+constraint user_invitations.user_invitations_accepted_consistent CHECK (((accepted_at IS NULL) = (accepted_user_id IS NULL)))
+constraint user_invitations.user_invitations_accepted_user_id_foreign FOREIGN KEY (accepted_user_id) REFERENCES users(id) ON DELETE RESTRICT
+constraint user_invitations.user_invitations_invited_by_user_id_foreign FOREIGN KEY (invited_by_user_id) REFERENCES users(id) ON DELETE RESTRICT
+constraint user_invitations.user_invitations_pkey PRIMARY KEY (tenant_id, id)
+constraint user_invitations.user_invitations_tenant_id_foreign FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE RESTRICT
+constraint user_invitations.user_invitations_token_hash_format CHECK ((token_hash ~ '^[0-9a-f]{64}$'::text))
+constraint user_invitations.user_invitations_token_hash_unique UNIQUE (token_hash)
+constraint user_mfa_totp.user_mfa_totp_pkey PRIMARY KEY (user_id)
+constraint user_mfa_totp.user_mfa_totp_user_id_foreign FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+constraint users.users_auth_version_positive CHECK ((auth_version > 0))
+constraint users.users_email_format CHECK ((((email)::text ~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$'::text) AND (length((email)::text) <= 254)))
+constraint users.users_email_unique UNIQUE (email)
+constraint users.users_locale_allowed CHECK ((locale = ANY (ARRAY['cs'::text, 'sk'::text, 'de'::text, 'hu'::text, 'pl'::text, 'en'::text])))
+constraint users.users_name_not_blank CHECK ((length(btrim(name)) > 0))
+constraint users.users_pkey PRIMARY KEY (id)
+constraint users.users_public_id_format CHECK ((public_id ~ '^[A-Za-z0-9_-]{22}$'::text))
+constraint users.users_public_id_unique UNIQUE (public_id)
+constraint users.users_status_allowed CHECK ((status = ANY (ARRAY['active'::text, 'inactive'::text])))
 index audit_events.audit_events_pkey CREATE UNIQUE INDEX audit_events_pkey ON ONLY public.audit_events USING btree (id, occurred_at)
 index audit_events.audit_events_tenant_id_occurred_at_index CREATE INDEX audit_events_tenant_id_occurred_at_index ON ONLY public.audit_events USING btree (tenant_id, occurred_at)
 index failed_jobs.failed_jobs_connection_queue_failed_at_index CREATE INDEX failed_jobs_connection_queue_failed_at_index ON public.failed_jobs USING btree (connection, queue, failed_at)
@@ -157,11 +229,16 @@ index feature_flags.feature_flags_pkey CREATE UNIQUE INDEX feature_flags_pkey ON
 index job_batches.job_batches_pkey CREATE UNIQUE INDEX job_batches_pkey ON public.job_batches USING btree (id)
 index jobs.jobs_pkey CREATE UNIQUE INDEX jobs_pkey ON public.jobs USING btree (id)
 index jobs.jobs_queue_index CREATE INDEX jobs_queue_index ON public.jobs USING btree (queue)
+index mfa_recovery_codes.mfa_recovery_codes_pkey CREATE UNIQUE INDEX mfa_recovery_codes_pkey ON public.mfa_recovery_codes USING btree (id)
+index mfa_recovery_codes.mfa_recovery_codes_user_id_code_hash_unique CREATE UNIQUE INDEX mfa_recovery_codes_user_id_code_hash_unique ON public.mfa_recovery_codes USING btree (user_id, code_hash)
 index migrations.migrations_pkey CREATE UNIQUE INDEX migrations_pkey ON public.migrations USING btree (id)
 index outbox_messages.outbox_messages_pkey CREATE UNIQUE INDEX outbox_messages_pkey ON public.outbox_messages USING btree (id)
 index outbox_messages.outbox_messages_tenant_id_occurred_at_index CREATE INDEX outbox_messages_tenant_id_occurred_at_index ON public.outbox_messages USING btree (tenant_id, occurred_at)
 index outbox_messages.outbox_messages_unpublished_index CREATE INDEX outbox_messages_unpublished_index ON public.outbox_messages USING btree (available_at) WHERE (published_at IS NULL)
 index partitioned_tables.partitioned_tables_pkey CREATE UNIQUE INDEX partitioned_tables_pkey ON public.partitioned_tables USING btree (table_name)
+index password_reset_tokens.password_reset_tokens_pkey CREATE UNIQUE INDEX password_reset_tokens_pkey ON public.password_reset_tokens USING btree (id)
+index password_reset_tokens.password_reset_tokens_token_hash_unique CREATE UNIQUE INDEX password_reset_tokens_token_hash_unique ON public.password_reset_tokens USING btree (token_hash)
+index password_reset_tokens.password_reset_tokens_user_id_index CREATE INDEX password_reset_tokens_user_id_index ON public.password_reset_tokens USING btree (user_id)
 index seed_runs.seed_runs_pkey CREATE UNIQUE INDEX seed_runs_pkey ON public.seed_runs USING btree (id)
 index seed_runs.seed_runs_seeder_version_unique CREATE UNIQUE INDEX seed_runs_seeder_version_unique ON public.seed_runs USING btree (seeder, version)
 index tenant_feature_flags.tenant_feature_flags_feature_flag_id_index CREATE INDEX tenant_feature_flags_feature_flag_id_index ON public.tenant_feature_flags USING btree (feature_flag_id)
@@ -174,10 +251,23 @@ index tenant_settings.tenant_settings_tenant_id_key_unique CREATE UNIQUE INDEX t
 index tenants.tenants_pkey CREATE UNIQUE INDEX tenants_pkey ON public.tenants USING btree (id)
 index tenants.tenants_public_id_unique CREATE UNIQUE INDEX tenants_public_id_unique ON public.tenants USING btree (public_id)
 index tenants.tenants_slug_unique CREATE UNIQUE INDEX tenants_slug_unique ON public.tenants USING btree (slug)
+index user_invitations.user_invitations_accepted_user_id_index CREATE INDEX user_invitations_accepted_user_id_index ON public.user_invitations USING btree (accepted_user_id)
+index user_invitations.user_invitations_invited_by_user_id_index CREATE INDEX user_invitations_invited_by_user_id_index ON public.user_invitations USING btree (invited_by_user_id)
+index user_invitations.user_invitations_pkey CREATE UNIQUE INDEX user_invitations_pkey ON public.user_invitations USING btree (tenant_id, id)
+index user_invitations.user_invitations_tenant_id_email_index CREATE INDEX user_invitations_tenant_id_email_index ON public.user_invitations USING btree (tenant_id, email)
+index user_invitations.user_invitations_token_hash_unique CREATE UNIQUE INDEX user_invitations_token_hash_unique ON public.user_invitations USING btree (token_hash)
+index user_mfa_totp.user_mfa_totp_pkey CREATE UNIQUE INDEX user_mfa_totp_pkey ON public.user_mfa_totp USING btree (user_id)
+index users.users_email_unique CREATE UNIQUE INDEX users_email_unique ON public.users USING btree (email)
+index users.users_pkey CREATE UNIQUE INDEX users_pkey ON public.users USING btree (id)
+index users.users_public_id_unique CREATE UNIQUE INDEX users_public_id_unique ON public.users USING btree (public_id)
 policy audit_events.platform_access cmd=* permissive=yes roles=lumret_platform using (true) check (true)
 policy audit_events.tenant_isolation cmd=* permissive=yes roles=public using ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::bigint)) check ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::bigint))
+policy mfa_recovery_codes.platform_access cmd=* permissive=yes roles=lumret_platform using (true) check (true)
+policy mfa_recovery_codes.user_isolation cmd=* permissive=yes roles=public using ((user_id = (NULLIF(current_setting('app.user_id'::text, true), ''::text))::bigint)) check ((user_id = (NULLIF(current_setting('app.user_id'::text, true), ''::text))::bigint))
 policy outbox_messages.platform_access cmd=* permissive=yes roles=lumret_platform using (true) check (true)
 policy outbox_messages.tenant_isolation cmd=* permissive=yes roles=public using ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::bigint)) check ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::bigint))
+policy password_reset_tokens.platform_access cmd=* permissive=yes roles=lumret_platform using (true) check (true)
+policy password_reset_tokens.user_isolation cmd=* permissive=yes roles=public using ((user_id = (NULLIF(current_setting('app.user_id'::text, true), ''::text))::bigint)) check ((user_id = (NULLIF(current_setting('app.user_id'::text, true), ''::text))::bigint))
 policy tenant_feature_flags.platform_access cmd=* permissive=yes roles=lumret_platform using (true) check (true)
 policy tenant_feature_flags.tenant_isolation cmd=* permissive=yes roles=public using ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::bigint)) check ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::bigint))
 policy tenant_modules.platform_access cmd=* permissive=yes roles=lumret_platform using (true) check (true)
@@ -186,6 +276,12 @@ policy tenant_settings.platform_access cmd=* permissive=yes roles=lumret_platfor
 policy tenant_settings.tenant_isolation cmd=* permissive=yes roles=public using ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::bigint)) check ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::bigint))
 policy tenants.platform_access cmd=* permissive=yes roles=lumret_platform using (true) check (true)
 policy tenants.tenant_isolation cmd=* permissive=yes roles=public using ((id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::bigint)) check ((id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::bigint))
+policy user_invitations.platform_access cmd=* permissive=yes roles=lumret_platform using (true) check (true)
+policy user_invitations.tenant_isolation cmd=* permissive=yes roles=public using ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::bigint)) check ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::bigint))
+policy user_mfa_totp.platform_access cmd=* permissive=yes roles=lumret_platform using (true) check (true)
+policy user_mfa_totp.user_isolation cmd=* permissive=yes roles=public using ((user_id = (NULLIF(current_setting('app.user_id'::text, true), ''::text))::bigint)) check ((user_id = (NULLIF(current_setting('app.user_id'::text, true), ''::text))::bigint))
+policy users.platform_access cmd=* permissive=yes roles=lumret_platform using (true) check (true)
+policy users.user_isolation cmd=* permissive=yes roles=public using ((id = (NULLIF(current_setting('app.user_id'::text, true), ''::text))::bigint)) check ((id = (NULLIF(current_setting('app.user_id'::text, true), ''::text))::bigint))
 grant audit_events.lumret_app select,insert
 grant audit_events.lumret_platform select,insert
 grant audit_events.lumret_readonly select
@@ -201,6 +297,9 @@ grant job_batches.lumret_readonly select
 grant jobs.lumret_app select,insert,update,delete
 grant jobs.lumret_platform select,insert,update,delete
 grant jobs.lumret_readonly select
+grant mfa_recovery_codes.lumret_app select,insert,update,delete
+grant mfa_recovery_codes.lumret_platform select,insert,update,delete
+grant mfa_recovery_codes.lumret_readonly none
 grant migrations.lumret_app none
 grant migrations.lumret_platform none
 grant migrations.lumret_readonly none
@@ -210,6 +309,9 @@ grant outbox_messages.lumret_readonly select
 grant partitioned_tables.lumret_app none
 grant partitioned_tables.lumret_platform select
 grant partitioned_tables.lumret_readonly none
+grant password_reset_tokens.lumret_app none
+grant password_reset_tokens.lumret_platform select,insert,update,delete
+grant password_reset_tokens.lumret_readonly none
 grant seed_runs.lumret_app none
 grant seed_runs.lumret_platform select,insert,update,delete
 grant seed_runs.lumret_readonly none
@@ -225,6 +327,15 @@ grant tenant_settings.lumret_readonly select
 grant tenants.lumret_app select,update
 grant tenants.lumret_platform select,insert,update,delete
 grant tenants.lumret_readonly select
+grant user_invitations.lumret_app select,insert,update,delete
+grant user_invitations.lumret_platform select,insert,update,delete
+grant user_invitations.lumret_readonly select
+grant user_mfa_totp.lumret_app select,insert,update,delete
+grant user_mfa_totp.lumret_platform select,insert,update,delete
+grant user_mfa_totp.lumret_readonly none
+grant users.lumret_app select,update
+grant users.lumret_platform select,insert,update,delete
+grant users.lumret_readonly select
 function lumret_drop_expired_partitions(p_table text, p_today date) security_definer=yes config=[search_path=public, pg_temp TimeZone=UTC] acl=[lumret_owner=X/lumret_owner lumret_platform=X/lumret_owner] body_md5=a5df11ea78941bdd14a5f149b63bb4c6
 function lumret_ensure_partitions(p_table text, p_from date, p_months integer) security_definer=yes config=[search_path=public, pg_temp TimeZone=UTC] acl=[lumret_owner=X/lumret_owner lumret_platform=X/lumret_owner] body_md5=85e3d6cd2e4d2b379b6f25ce5e5fa65a
 extension citext

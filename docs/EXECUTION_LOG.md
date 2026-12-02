@@ -261,3 +261,39 @@ decisions · open issues. Never edit past entries; correct them with a new entry
 ## 2026-12-02 · Claude Code session 4 · Phase 02 complete — handover
 - GitHub `ci` on `phase/02-database-foundation` @ `04cf161` (run 46921545452) → success, 8/8 jobs. All 9 tasks and 4 acceptance criteria `[x]`; open staging sub-items tracked as BLK-012.
 - DEVELOPER_HANDOVER §A rewritten (11 items), CURRENT_STATUS updated. Not merged into `main`, not tagged: waiting for the owner's approval of Phase 03.
+
+## 2026-12-02 · Claude Code session 4 · Phase 02 checkpoint, Phase 03 started — owner approval
+- Owner: *"yes approved, merge and start Phase 03"*.
+- `main` = `origin/main` = `1cad36f` → `git merge --no-ff phase/02-database-foundation` → `0272505`; `git diff main phase/02-database-foundation` empty (tree = CI-verified `22c1ff3`). Pushed; GitHub `ci` on `main` @ `0272505` (run 46922299162) → success. Annotated tag `phase-02-complete` → `0272505`, pushed. (A first attempt stopped at a `git rev-parse` usage error before merging; nothing changed.)
+- `git checkout -b phase/03-identity main` → `rev-list --count main..HEAD` = 0. PHASE_CHECKLIST: 02 `[x]`, 03 `[~]`.
+
+## 2026-12-02 · Claude Code session 4 · 03-T1 Requirement spec
+- Task branch `phase/03/t1-requirement-spec` from `phase/03-identity` (`rev-list --count` = 0).
+- Checked before writing: argon2id available in the dev and production PHP images (`PASSWORD_ARGON2ID` defined); sessions already in Redis.
+- Spec S1–S9 + acceptance examples in PHASE-03 §4; boundaries: memberships via outbox event to Phase 04, invitation sending screens Phase 05, tenant e-mail templates Phase 07. F-005 implemented as invitation-based registration (self-service tenant sign-up stays a flag, DEC-005). DEC-019, DEC-020 recorded.
+- **03-T1 → `[x]`.**
+
+## 2026-12-02 · Claude Code session 4 · 03-T2 Identity tables
+- Task branch `phase/03/t2-identity-tables` (`rev-list --count` = 0). Tests first: `IdentitySchemaTest` + `RlsTest` additions → 9 failed / 4 passed.
+- `Rls::enableUserIsolation` (policy `user_isolation` on `app.user_id`), `RlsAudit` generalised to tenant and user scopes; migration `create_identity_tables`.
+- First run: 2 identity tests failed — PDO binds strings as text, so raw `bytea` hashes were rejected ("invalid byte sequence for encoding UTF8") → token hashes stored as 64-char sha256 hex with a format check (unmerged migration, so changed in place). Snapshot tests failed as expected → regenerated; diff = 111 added lines, none removed; privilege lines reviewed; `lumret_readonly` additionally revoked from `user_mfa_totp`, `mfa_recovery_codes`.
+- Mutation: `Rls::enableUserIsolation('mfa_recovery_codes')` removed → 2 failed; restored → 7 passed.
+- `dev.sh check` → exit 0: PHPStan `[OK] No errors`, Pest 170 passed (546 assertions), verify.sh PASS (1 warning).
+- **03-T2 → `[x]`.**
+
+## 2026-12-02 · Claude Code session 4 · Interim handover
+- DEVELOPER_HANDOVER §A updated for Phase 03 (03-T1, 03-T2 `[x]`; next 03-T3). verify.sh PASS (1 warning).
+
+## 2026-12-02 · Claude Code session 4 · 03-T3 Invitation acceptance
+- Owner: *"continue with 03-T3"*. Task branch `phase/03/t3-invitation-acceptance` (`rev-list --count` = 0).
+- Spec refinement (S3): an existing account accepts with its own password in the request (no session before 03-T4); 03-T4 signs in after acceptance; 03-T6 adds the MFA code.
+- Backend: first module `app/Modules/Identity` (domain/application/infrastructure/http), kernel `ProblemException`, argon2id config, rate limiters, OpenAPI paths (lint valid, frontend types regenerated, drift PASS).
+- Tests: unit + feature 30 passed after fixing my own payload-key assertion (`jsonb` reorders keys). Mutation: password-policy check disabled → 1 failed; restored. Contract test 2 passed.
+- `dev.sh check` #1 Pint 2 style issues → pint; #2 PHPStan 6 errors (test typing) → fixed; then green.
+- Frontend: react-hook-form 7.92.0, zod 4.6.7, @hookform/resolvers 7.0.10 (`npm install --save-exact`, audit 0). Router split into staff shell and public layout; invitation page; 23 messages × 6 languages; 6 Vitest tests. Issues: jsdom `scrollTo` noise → no-op stub in test setup; 3 ESLint errors → `--fix`, which then broke the strict build (index-signature access) → bracket access.
+- Final `dev.sh check` exit 0: PHPStan `[OK] No errors`, Pest 198 passed (664 assertions), Vitest 72 passed, bundle 160.2 kB gzip (budget 250), runtime 11 passed, audits 0, verify.sh PASS (1 warning).
+- Live stack (`dev.sh up`): invitation issued for `demo-alpha` → `GET /api/v1/invitations/{token}` 200 → `/invitations/{token}` SPA 200 → accept 201 `{"account_created":true}` → GET 410 `invitation-unavailable`. (Leaves one synthetic user `smoke.check@example.test` in the dev database.)
+- F-005 → `[~]`. **03-T3 → `[x]`.**
+
+## 2026-12-02 · Claude Code session 4 · Partial merge of Phase 03 into main (DEC-021)
+- Owner: *"mereg all in main"* → asked (phase incomplete, CLAUDE.md §5) → **"Merge partial Phase 03 now"**. GitHub `ci` on `phase/03-identity` @ `5ae16c5` → success. Merge `--no-ff` into `main`, no tag; Phase 03 stays `[~]`.
