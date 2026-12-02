@@ -215,3 +215,12 @@ decisions · open issues. Never edit past entries; correct them with a new entry
 - Reversibility on `lumret_test`: `migrate:rollback --step=1` → DONE, `migrate` → DONE.
 - `dev.sh check` → exit 0: PHPStan `[OK] No errors`, Pest 125 passed (333 assertions), frontend/runtime/OpenAPI gates green, verify.sh PASS (1 warning).
 - **02-T4 → `[x]`.**
+
+## 2026-12-02 · Claude Code session 4 · 02-T5 Partition management
+- Task branch `phase/02/t5-partitions` (`rev-list --count` = 0). Tests first: `PartitionMaintenanceTest` → 10 failed.
+- Design: partition DDL needs the owner, maintenance runs as `lumret_platform` → owner-owned `SECURITY DEFINER` functions limited to the `partitioned_tables` registry, `set timezone = 'UTC'`, `revoke all` on each new partition. `RlsAudit` extended: directly accessible partitions are violations.
+- Issues found and fixed: (1) `DB::unprepared` and a concatenated `DB::statement` violated the 02-T2 migration-file rules → literal `DB::statement` calls; (2) `create function` failed on re-run because `migrate:fresh` keeps functions → `create or replace`; (3) test used `pluck(DB::raw(...))` → `selectRaw ... as part`; (4) command test could not fail as written (first run created the month) → split into two tests; (5) PHPStan 6 errors in the test → typed helpers.
+- `pest tests/Feature/Database` → 44 passed (168 assertions). Mutation: revoke on new partitions removed → 2 failed; restored → 44 passed.
+- `migrate:rollback --step=1` + `migrate` on `lumret_test` → DONE/DONE. Dev DB `migrate --database=pgsql_owner` → core tables + partition management DONE; `lumret:partitions:maintain` → `audit_events: ok (created: none; dropped: none)`; `schedule:list` shows the 02:15 job.
+- `dev.sh check` → exit 0: PHPStan `[OK] No errors`, Pest 135 passed (377 assertions), verify.sh PASS (1 warning).
+- **02-T5 → `[x]`.**
