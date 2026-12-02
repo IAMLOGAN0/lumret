@@ -34,6 +34,14 @@ final class Conventions
     }
 
     /**
+     * `tenant_id → tenants(id)`, restrict on delete: tenant rows never outlive or silently vanish with their tenant.
+     */
+    public static function belongsToTenant(Blueprint $table): void
+    {
+        $table->foreign('tenant_id')->references('id')->on('tenants')->restrictOnDelete();
+    }
+
+    /**
      * Composite foreign key `(tenant_id, <column>) → <references>(tenant_id, id)`: a row can never point into
      * another tenant. Deleting a referenced row is restricted; cascades are a deliberate per-table decision.
      */

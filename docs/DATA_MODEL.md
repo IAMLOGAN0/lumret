@@ -194,6 +194,21 @@ erDiagram
 | `outbox_messages` | tenant + platform | Written in the same transaction as the domain change; published by a `lumret_platform` job with `for update skip locked`; idempotent consumers. Index on `(published_at, available_at)` for unpublished rows. |
 | `seed_runs` | platform | Records each seeder run; unique `(seeder, version)` makes the reference-data seeder idempotent (02-T6). |
 
+### 5.3 Privileges and constraints (implemented in 02-T4, migration `2026_12_02_000003_create_core_tables`)
+
+| Table | `lumret_app` | `lumret_platform` | Constraints beyond keys |
+|---|---|---|---|
+| `tenants` | select, update (own row under RLS) — no insert/delete | all DML (via `platform_access`) | status ∈ active/suspended/closed; locale ∈ cs/sk/de/hu/pl/en; `public_id` 22 base64url chars (`App\Kernel\Ids\PublicId`); slug lower-case `[a-z0-9-]`, ≤ 63, citext-unique; name/timezone not blank; defaults `active`, `cs`, `Europe/Prague` |
+| `tenant_modules` | DML under RLS | DML | module `^[a-z][a-z0-9_]*$`; unique per tenant |
+| `tenant_settings` | DML under RLS | DML | dotted key; unique per tenant |
+| `feature_flags` | select only | DML | key `^[a-z][a-z0-9_]*$`, unique |
+| `tenant_feature_flags` | DML under RLS | DML | FK to `feature_flags` (restrict); unique per tenant+flag |
+| `audit_events` (+ partitions) | select, insert under RLS | select, insert | append-only: no update/delete/truncate for either role; partitions (incl. `audit_events_default`) not accessible directly; actor_type ∈ user/api_client/system/platform; action `domain.verb` |
+| `outbox_messages` | select, insert under RLS | DML | event_type `domain.event`; attempts ≥ 0; partial index on unpublished rows |
+| `seed_runs` | none | DML | unique `(seeder, version)` |
+
+All tenant tables reference `tenants(id)` with `on delete restrict` (`Conventions::belongsToTenant`).
+
 Nullable `tenant_id` in `audit_events` and `outbox_messages` is a deliberate exception to "`tenant_id not null`":
 both tables also carry platform-level records. The CI check (02-T3) lists them as known exceptions; RLS still applies.
 
