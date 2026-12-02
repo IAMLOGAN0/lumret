@@ -33,7 +33,7 @@ runs the migrations, and finishes with a smoke test. When it succeeds:
 
 ## Everyday commands
 ```bash
-bash scripts/dev.sh up       # start everything (rebuilds changed images), then smoke test
+bash scripts/dev.sh up       # start everything (rebuilds changed images), migrate, seed reference data + demo tenants, smoke test
 bash scripts/dev.sh down     # stop all containers (data volumes are kept)
 bash scripts/dev.sh smoke    # /health/ready 200 + app shell and bundle load
 bash scripts/dev.sh test     # backend, frontend and runtime tests

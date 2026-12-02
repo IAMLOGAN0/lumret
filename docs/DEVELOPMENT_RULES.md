@@ -38,7 +38,9 @@ impersonation, permission changes, exports, deletions, settings and case actions
 
 ## 6. Data rules
 Synthetic data only outside production; no fixed demo credentials (seeders generate and print them once); seeders
-refuse to run in production except the reference-data seeder; destructive database commands only on LUMRET's own
+refuse to run in production except the reference-data seeder (`App\Kernel\Seeding\DevelopmentSeeder` enforces it;
+reference data is versioned in `ReferenceDataSeeder::VERSION` and recorded in `seed_runs`; tenant-owned factories take
+the tenant as a constructor argument); destructive database commands only on LUMRET's own
 local/CI databases.
 
 ## 7. Git rules
