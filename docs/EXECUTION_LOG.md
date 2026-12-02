@@ -280,3 +280,6 @@ decisions · open issues. Never edit past entries; correct them with a new entry
 - Mutation: `Rls::enableUserIsolation('mfa_recovery_codes')` removed → 2 failed; restored → 7 passed.
 - `dev.sh check` → exit 0: PHPStan `[OK] No errors`, Pest 170 passed (546 assertions), verify.sh PASS (1 warning).
 - **03-T2 → `[x]`.**
+
+## 2026-12-02 · Claude Code session 4 · Interim handover
+- DEVELOPER_HANDOVER §A updated for Phase 03 (03-T1, 03-T2 `[x]`; next 03-T3). verify.sh PASS (1 warning).
