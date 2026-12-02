@@ -4,11 +4,11 @@ _Last updated: 2026-12-01 · by: Claude Code session 4 (Phase 01 complete; Phase
 
 | Item | Value |
 |---|---|
-| Current phase | **02 — Database foundation & seed framework** (`[~]`, file `docs/phases/PHASE-02.md`) |
-| Previous phase | 01 — all tasks and acceptance criteria verified (CI run 46694636521 green); owner approved Phase 02 on 2026-12-01; merged into `main` as `1cad36f`, tag `phase-01-complete` → `1cad36f` (2026-12-02, local; push of `main` + tag pending owner authorization). Phase 00 `[x]`, tag `phase-00-complete` → `ff7755b` |
-| Current task | Phase 02 boundary — all 9 tasks and 4 acceptance criteria verified; awaiting owner approval for Phase 03 (open staging sub-items: BLK-012) |
+| Current phase | **03 — Identity: registration & authentication** (`[~]`, file `docs/phases/PHASE-03.md`) |
+| Previous phase | 02 — `[x]` APPROVED 2026-12-02, merged `0272505`, tag `phase-02-complete` (staging follow-ups BLK-012). 01 `[x]` tag `phase-01-complete`. 00 `[x]`. |
+| Current task | 03-T1 requirement spec |
 | Application code | empty production-shaped skeleton (backend, frontend, runtime, API contract, images, CI); no business features |
-| Branch | `phase/02-database-foundation` (from `phase/01-technical-foundation` @ `191d015`); Phase 01 branch pushed to `origin` |
+| Branch | `phase/03-identity` (from `main` @ `0272505`) |
 | Latest verified commit | see DEVELOPER_HANDOVER.md §5 |
 | Verification | `scripts/verify.sh` — result in DEVELOPER_HANDOVER.md §6 |
 | Local infrastructure | defined in `infra/docker/compose.yml` (PostgreSQL 16, Redis 7, SeaweedFS S3, Mailpit + app profile); **stopped** on the developer's Linux machine (`dev.sh down` 2026-12-01; data volumes kept; `dev.sh up` to start) |

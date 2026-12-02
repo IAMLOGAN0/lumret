@@ -1,6 +1,6 @@
 # Phase 03 — Identity: registration & authentication
 
-**Phase status:** `[ ] Not started` · Estimate: M (1–2 weeks)
+**Phase status:** `[~] In progress` (started 2026-12-02 on `phase/03-identity` from `main` @ `0272505`) · Estimate: M (1–2 weeks)
 
 ## 1. Objective
 Invitation-based user registration, login, logout, password reset and confirmation, sessions, locale, MFA.

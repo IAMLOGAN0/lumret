@@ -1,6 +1,6 @@
 # Phase 02 — Database foundation & seed framework
 
-**Phase status:** `[~] In progress` (started 2026-12-01 on `phase/02-database-foundation`, branched from `phase/01-technical-foundation` @ `191d015`; owner approval quoted in EXECUTION_LOG 2026-12-01) · Estimate: L (2–3 weeks)
+**Phase status:** `[x] Completed` (approved 2026-12-02, merged `0272505`, tag `phase-02-complete`) — was `[~] In progress` (started 2026-12-01 on `phase/02-database-foundation`, branched from `phase/01-technical-foundation` @ `191d015`; owner approval quoted in EXECUTION_LOG 2026-12-01) · Estimate: L (2–3 weeks)
 
 ## 1. Objective
 PostgreSQL foundation: conventions, roles, row-level security, partitioning, audit/outbox, seed framework with demo tenants, data-integrity suite, backups — proven on synthetic volume.

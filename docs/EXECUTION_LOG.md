@@ -261,3 +261,8 @@ decisions · open issues. Never edit past entries; correct them with a new entry
 ## 2026-12-02 · Claude Code session 4 · Phase 02 complete — handover
 - GitHub `ci` on `phase/02-database-foundation` @ `04cf161` (run 46921545452) → success, 8/8 jobs. All 9 tasks and 4 acceptance criteria `[x]`; open staging sub-items tracked as BLK-012.
 - DEVELOPER_HANDOVER §A rewritten (11 items), CURRENT_STATUS updated. Not merged into `main`, not tagged: waiting for the owner's approval of Phase 03.
+
+## 2026-12-02 · Claude Code session 4 · Phase 02 checkpoint, Phase 03 started — owner approval
+- Owner: *"yes approved, merge and start Phase 03"*.
+- `main` = `origin/main` = `1cad36f` → `git merge --no-ff phase/02-database-foundation` → `0272505`; `git diff main phase/02-database-foundation` empty (tree = CI-verified `22c1ff3`). Pushed; GitHub `ci` on `main` @ `0272505` (run 46922299162) → success. Annotated tag `phase-02-complete` → `0272505`, pushed. (A first attempt stopped at a `git rev-parse` usage error before merging; nothing changed.)
+- `git checkout -b phase/03-identity main` → `rev-list --count main..HEAD` = 0. PHASE_CHECKLIST: 02 `[x]`, 03 `[~]`.
