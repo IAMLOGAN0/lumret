@@ -8,23 +8,28 @@ use App\Kernel\Database\Conventions;
 use App\Kernel\Database\Ddl;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\Test;
+use Tests\Concerns\RefreshDatabaseAsOwner;
 use Tests\TestCase;
 
 /**
  * Integration tests against the real PostgreSQL test database (docs/DATA_MODEL.md §1).
  * Fixture tables are created inside the test transaction (PostgreSQL DDL is transactional) and vanish on rollback.
+ * DDL needs the schema owner, so this test runs entirely on the `pgsql_owner` connection.
  */
 final class MigrationConventionsTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabaseAsOwner;
+
+    /** @var list<string> */
+    protected array $connectionsToTransact = ['pgsql_owner'];
 
     protected function setUp(): void
     {
         parent::setUp();
+        DB::setDefaultConnection('pgsql_owner');
 
         Schema::create('conv_parents', function (Blueprint $table): void {
             Conventions::tenantKeys($table);

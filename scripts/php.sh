@@ -35,6 +35,8 @@ MSYS_NO_PATHCONV=1 exec docker run --rm $tty_flag ${user_args[@]+"${user_args[@]
   -v "$root/api:/api:ro" \
   -e LUMRET_OPENAPI_SPEC=/api/openapi/lumret-v1.yaml \
   -e DB_HOST=postgres -e DB_PORT=5432 \
-  -e DB_USERNAME="${LUMRET_DB_USER:-lumret_owner}" -e DB_PASSWORD="${LUMRET_DB_PASSWORD}" \
+  -e DB_USERNAME=lumret_app -e DB_PASSWORD="${LUMRET_DB_APP_PASSWORD:-}" \
+  -e DB_OWNER_USERNAME="${LUMRET_DB_USER:-lumret_owner}" -e DB_OWNER_PASSWORD="${LUMRET_DB_PASSWORD}" \
+  -e DB_PLATFORM_USERNAME=lumret_platform -e DB_PLATFORM_PASSWORD="${LUMRET_DB_PLATFORM_PASSWORD:-}" \
   -e REDIS_HOST=redis -e REDIS_PORT=6379 \
   "$IMAGE" "$@"

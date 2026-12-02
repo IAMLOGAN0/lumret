@@ -196,3 +196,12 @@ decisions · open issues. Never edit past entries; correct them with a new entry
 - `pest tests/Unit/Kernel/Database tests/Feature/Database` → 29 passed (68 assertions). Negative test: probe migration (no strict types, `DB::statement("drop table $t")`) → 2 failed; probe removed. `php artisan make:migration create_probe_items_table` → stub with `Conventions::tenantKeys`; probe removed.
 - First `dev.sh check`: PHPStan 5 errors in the new test (mixed types) → fixed with typed query-builder calls. Second `dev.sh check` → exit 0: Pint PASS 66 files, PHPStan `[OK] No errors`, Pest 96 passed (242 assertions), frontend 66 + runtime 11 passed, 121.3 kB ≤ 250 kB, audits 0, verify.sh PASS (1 warning).
 - **02-T2 → `[x]`.**
+
+## 2026-12-02 · Claude Code session 4 · Push, CI on main, 02-T3 Roles and RLS
+- Owner: *"yes push and continue 02-T3"*. Pushed `main` (`b925a16..1cad36f`), tag `phase-01-complete`, `phase/02-database-foundation`. GitHub `ci` on `main` @ `1cad36f` → **success** (Phase 01 "CI green on `main`" confirmed); on `phase/02-database-foundation` @ `48da04a` → success; on task branch `phase/02/t2-migration-conventions` → success. Run on `phase/02/t1-data-model` @ `ec0571b` → failure, only "repository verification: 2 phases in progress" — the state before the Phase 01 checkpoint (`55d4e03`), already fixed; all later commits green.
+- Task branch `phase/02/t3-roles-rls` from the phase branch (`rev-list --count` = 0).
+- `roles.sql` run twice locally (probe passwords) → roles created, then only altered: `lumret_app|login|nobypassrls`, `lumret_platform|login|nobypassrls`, `lumret_readonly|nologin`.
+- `bash scripts/dev.sh up` → `.env` gained `LUMRET_DB_APP_PASSWORD`/`LUMRET_DB_PLATFORM_PASSWORD` (generated), roles provisioned with them, app containers up, `migrate --database=pgsql_owner` ran `enable_citext_extension` and `grant_application_roles`, smoke `/health/ready` 200. In the api container `select current_user` → `lumret_app`; `migrate:status` as the app role → no output (no access to `migrations`).
+- `pest` → 112 passed (281 assertions). Mutation: `tenant_isolation` policy changed to `using (true) with check (true)` → `RowLevelSecurityTest` 7 failed / 5 passed; restored (no diff).
+- `dev.sh check` #1: Pint 1 style issue (import) → `pint` fixed; #2: PHPStan 1 error (mixed property) → fixed; #3 → exit 0: Pint PASS 73 files, PHPStan `[OK] No errors`, Pest 112 passed, frontend 66 / runtime 11 passed, budgets PASS, audits 0, verify.sh PASS (1 warning).
+- DEC-015 recorded. **02-T3 → `[x]`.**

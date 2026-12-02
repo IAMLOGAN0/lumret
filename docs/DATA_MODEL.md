@@ -27,14 +27,23 @@ for migrations; the data-integrity suite (02-T7) checks the rules marked **[chec
 
 ## 2. Database roles
 
-| Role | Login | Purpose | RLS |
-|---|---|---|---|
-| `lumret_owner` | yes (migrations only) | owns schema and tables; runs migrations; never used by the running application | owner — but tables use `force row level security` |
-| `lumret_app` | yes | the API, runtime and tenant-aware jobs; DML only on application tables | **subject to RLS**, `NOBYPASSRLS` **[checked]** |
-| `lumret_platform` | yes | named cross-tenant jobs (outbox publisher, partition maintenance, roll-ups, retention); every use is audited | `BYPASSRLS` |
-| `lumret_readonly` | yes | support/reporting read access | `SELECT` only, subject to RLS |
+| Role | Laravel connection | Login | Purpose | RLS |
+|---|---|---|---|---|
+| `lumret_owner` | `pgsql_owner` | yes (migrations only) | owns schema and tables; runs `php artisan migrate --database=pgsql_owner`; never used by request handling | tables use `force row level security`, so the owner is subject to the policies too — **except** where it is a superuser (local Docker, CI), which always bypasses RLS |
+| `lumret_app` | `pgsql` (default) | yes | the API, runtime and tenant-aware jobs; DML only, no DDL, no access to `migrations` | **subject to RLS**, `NOSUPERUSER NOBYPASSRLS` **[checked]** |
+| `lumret_platform` | `pgsql_platform` | yes | named cross-tenant jobs (outbox publisher, partition maintenance, roll-ups, retention); every use is audited | `NOBYPASSRLS`; sees all rows through the explicit `platform_access` policy on each tenant table |
+| `lumret_readonly` | — | no (until a consumer exists) | support/reporting read access | `SELECT` only, subject to RLS |
 
-Grants, passwords and connection wiring are delivered by 02-T3. Passwords come from the environment only.
+- Roles are cluster-level objects with passwords, so they are **provisioned outside migrations** by
+  `infra/docker/postgres/roles.sql` (idempotent; passwords as psql variables): locally by `scripts/dev.sh` (`setup`/`up`,
+  passwords `LUMRET_DB_APP_PASSWORD` / `LUMRET_DB_PLATFORM_PASSWORD` generated into `.env`), in CI by the backend job,
+  in production by the deployment (Phase 18).
+- **Privileges** are schema objects, so a migration applies them (`2026_12_02_000002_grant_application_roles`): schema
+  usage, DML on all tables and default privileges for future tables; the migration ledger is owner-only. Tables that
+  need narrower rights (append-only `audit_events`, platform-only tables) revoke in their own migration.
+- No role has `BYPASSRLS` (creating one needs superuser rights, which managed PostgreSQL services do not grant).
+- Locally the api container also receives the owner credentials so `dev.sh` can migrate; production runs migrations
+  as a separate release step with its own credentials (Phase 18).
 
 ## 3. Tenant isolation (row-level security)
 
@@ -48,10 +57,16 @@ create policy tenant_isolation on <t>
   with check (tenant_id = nullif(current_setting('app.tenant_id', true), '')::bigint);
 ```
 
-- The application sets the context per transaction: `set local app.tenant_id = <TenantContext::id()>` (02-T3). The value
-  comes from `TenantContext` only, never from request input.
+- `App\Kernel\Database\Rls::enableTenantIsolation($table)` (migrations) creates exactly this, plus
+  `create policy platform_access on <t> to lumret_platform using (true) with check (true)`.
+- The application sets the context per transaction with `App\Kernel\Database\TenantDatabase::transaction()`:
+  `select set_config('app.tenant_id', <TenantContext::id()>, true)` (≙ `set local`, ends with the transaction, never
+  leaks on a pooled connection). The value comes from `TenantContext` only, never from request input; without a
+  context the call throws `TenantContextMissing`.
 - Without context the setting is empty → `null` → the comparison is never true → **zero rows** (SEC-XT-11).
-- A CI check fails the build when a table with a `tenant_id` column has no RLS, no `force`, or no policy (02-T3) **[checked]**.
+- `App\Kernel\Database\RlsAudit` lists every table with a `tenant_id` column (plus `tenants`) that lacks RLS, `force`,
+  a `tenant_isolation` policy reading `app.tenant_id`, or `platform_access`; `RowLevelSecurityTest` fails the build when
+  the migrated schema has any violation **[checked]**.
 - `tenants` is the root: its policy compares `id` instead of `tenant_id` (§5.2).
 - Platform tables (no `tenant_id`, e.g. `feature_flags`, `seed_runs`) have no RLS; `lumret_app` gets only the grants it needs (02-T3).
 
