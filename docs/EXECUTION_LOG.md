@@ -257,3 +257,7 @@ decisions · open issues. Never edit past entries; correct them with a new entry
 - `dev.sh up` → migration `000005` applied to the dev DB, seeding idempotent, smoke 200. `bash scripts/backup-drill.sh` → counts identical for 13 tables, `schema-snapshot --check` matches, `lumret:db:integrity` OK, dump 68 K / 369 ms, restore 1 054 ms; scratch DB and dump removed (verified).
 - `dev.sh check` → exit 0: PHPStan `[OK] No errors`, Pest 161 passed (507 assertions), verify.sh PASS (1 warning).
 - BLK-012 opened (staging for the full-volume benchmark and the staging drill). **02-T9 → `[x]`** (local scope, DEC-018). All Phase 02 acceptance criteria `[x]`.
+
+## 2026-12-02 · Claude Code session 4 · Phase 02 complete — handover
+- GitHub `ci` on `phase/02-database-foundation` @ `04cf161` (run 46921545452) → success, 8/8 jobs. All 9 tasks and 4 acceptance criteria `[x]`; open staging sub-items tracked as BLK-012.
+- DEVELOPER_HANDOVER §A rewritten (11 items), CURRENT_STATUS updated. Not merged into `main`, not tagged: waiting for the owner's approval of Phase 03.
