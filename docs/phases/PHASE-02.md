@@ -53,7 +53,11 @@ Status: `[ ]` not started · `[~]` in progress · `[x]` completed (verified) · 
   - Tests/harness: `scripts/benchmark-spike.sh` (dedicated `lumret_bench`, dropped on exit), `infra/benchmark/{schema,load,bench}.sql` — p50/p95/max as `lumret_app` with RLS, EXPLAIN ANALYZE for the largest tenant.
   - Files: the harness above; report `docs/benchmarks/BENCHMARK_SPIKE_02.md`; raw output `docs/benchmarks/02-spike-scale-0.1.log`.
   - Evidence (2026-12-02): tiny dry run (scale 0.0002) 4 s; scale 0.1 → 200 tenants, 5 M invitations, 5 M responses, 10 M answers, 3.87 M roll-up rows, 4.9 GB, load 463 s, total 501 s. Lists p95 ≤ 16.6 ms; roll-up dashboards p95 618.6 / 247.6 ms; raw-answer dashboard p95 2 801.9 ms (fails → roll-ups mandatory); findings 1–7 in the report.
-- [ ] 02-T9 Backup and restore drill on staging; destructive commands blocked outside local/CI
+- [x] 02-T9 Backup and restore drill on staging; destructive commands blocked outside local/CI
+  - Scope (DEC-018, owner): guard + local drill + runbook now; **open sub-item: the staging drill (BLK-012)**.
+  - Tests: `tests/Feature/Database/DestructiveCommandGuardTest.php` (migrate:fresh/refresh/reset/rollback and db:wipe refused on production and staging, allowed on local/testing, unknown/typo environments refused); `SchemaIntegrityTest` (snapshot `--check` passes, fails after a schema change); `tests/Feature/Kernel/TestEnvironmentTest.php` (tests always `testing` + `lumret_test`, even with `APP_ENV`/`DB_DATABASE` passed into the container); drill script `scripts/backup-drill.sh`.
+  - Files: `backend/app/Kernel/Database/DestructiveCommandGuard.php` (+ `KernelServiceProvider`), `SchemaSnapshotCommand --check`, `scripts/backup-drill.sh`, `scripts/php.sh` (`APP_ENV=local`), `backend/phpunit.xml` (`<server>` pins), `docs/runbooks/BACKUP_RESTORE.md`.
+  - Evidence (2026-12-02): guard tests 7 passed; mutation (guard never prohibits) → 5 failed, restored. Drill on the dev DB → counts identical (13 tables), snapshot matches, integrity OK, dump 68 K / 369 ms, restore 1 054 ms, scratch DB and dump removed. Found and fixed: `APP_ENV=local` from `php.sh` overrode phpunit's forced `<env>` (Laravel reads `$_SERVER` first) → `<server>` pins; proven with `DB_DATABASE=lumret APP_ENV=production` passed in (test passes; without the fix it fails). `dev.sh check` exit 0 — PHPStan `[OK] No errors`, **Pest 161 passed (507 assertions)**; dev data intact.
 
 Each task, when started, gets: tests · files · feature IDs · evidence (EXECUTION_LOG entry).
 
@@ -61,10 +65,10 @@ Each task, when started, gets: tests · files · feature IDs · evidence (EXECUT
 Schema v1, ERD, seed framework, demo tenants, integrity suite, benchmark report, backup runbook.
 
 ## 7. Acceptance criteria
-- [ ] RLS denies all rows without tenant context and foreign rows with it
-- [ ] Integrity suite green
-- [x] Benchmark queries meet TESTING_STRATEGY targets — at 1/10 scale with extrapolation (DEC-017, `docs/benchmarks/BENCHMARK_SPIKE_02.md`); full-volume confirmation on staging open (BLK-003)
-- [ ] Seeders refuse to run in production
+- [x] RLS denies all rows without tenant context and foreign rows with it (02-T3 `RowLevelSecurityTest`, 02-T4 `CoreTablesTest`)
+- [x] Integrity suite green (02-T7 `SchemaIntegrityTest`, `DataIntegrityTest`; `lumret:db:integrity` OK on dev, test and restored databases)
+- [x] Benchmark queries meet TESTING_STRATEGY targets — at 1/10 scale with extrapolation (DEC-017, `docs/benchmarks/BENCHMARK_SPIKE_02.md`); full-volume confirmation on staging open (BLK-012)
+- [x] Seeders refuse to run in production (02-T6 `SeedingTest`; real `db:seed` in production → `SeedingRefused`)
 
 ## 8. Testing requirements
 Unit tests for domain rules; integration tests against PostgreSQL + Redis; contract tests for every new endpoint against the OpenAPI spec; cross-tenant and capability-bypass tests for every new route; full regression suite green; no skipped or weakened tests.
