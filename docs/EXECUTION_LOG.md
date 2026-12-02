@@ -224,3 +224,11 @@ decisions · open issues. Never edit past entries; correct them with a new entry
 - `migrate:rollback --step=1` + `migrate` on `lumret_test` → DONE/DONE. Dev DB `migrate --database=pgsql_owner` → core tables + partition management DONE; `lumret:partitions:maintain` → `audit_events: ok (created: none; dropped: none)`; `schedule:list` shows the 02:15 job.
 - `dev.sh check` → exit 0: PHPStan `[OK] No errors`, Pest 135 passed (377 assertions), verify.sh PASS (1 warning).
 - **02-T5 → `[x]`.**
+
+## 2026-12-02 · Claude Code session 4 · 02-T6 Seed framework (+ nginx upstream fix)
+- Task branch `phase/02/t6-seed-framework` (`rev-list --count` = 0). GitHub `ci` on the phase branch @ `10cad5d` (02-T4) → success.
+- `SeedingTest` written first; the implementation was written before running it, so **no red run was recorded**. Compensating mutation: `DevelopmentSeeder` guard set to `if (false)` → 1 failed ("development seeders refuse production"), restored → 8 passed (22 assertions). Helper `seed()` collided with Laravel's TestCase method → renamed `runSeeder()`.
+- Real commands: `php.sh env APP_ENV=production php artisan db:seed --class=...DemoTenantsSeeder --force` → `SeedingRefused` ("refuses to run in production"). Note: `php.sh` sets no `APP_ENV`, so Laravel defaults to production there and `db:seed` via `php.sh` seeds reference data only (correct behaviour); development seeding runs in the api container (`APP_ENV=local`) from `dev.sh up`.
+- `dev.sh up` (seeding step added): "Reference data version 1 already applied", "Demo tenant demo-alpha ready", "Demo tenant demo-beta ready" — then smoke **failed: `/health/ready` 502**. Cause: the api container was recreated (new IP) while `web` kept running, and nginx had resolved `api:9000` once at start (pre-existing since 01-T6). Fix (`fix(infra)` commit): `resolver 127.0.0.11 valid=10s` + variable `fastcgi_pass`. Verified: `dev.sh up` smoke OK, then `compose up -d --force-recreate api` alone → smoke OK (the case that gave 502).
+- `dev.sh check` #1/#2: PHPStan 2 then 1 errors in the test (mixed) → fixed; #3 → exit 0: PHPStan `[OK] No errors`, Pest 143 passed (408 assertions), verify.sh PASS (1 warning).
+- DEC-016 (demo-tenant owner credentials move to 03-T8; owner to confirm). **02-T6 → `[x]`.**

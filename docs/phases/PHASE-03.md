@@ -34,7 +34,7 @@ Status: `[ ]` not started · `[~]` in progress · `[x]` completed (verified) · 
 - [ ] 03-T5 Session hardening (secure, HttpOnly, SameSite, rotation, idle + absolute timeout)
 - [ ] 03-T6 TOTP MFA + recovery codes
 - [ ] 03-T7 Locale per user/session (6 languages)
-- [ ] 03-T8 Seeds/factories; security tests (enumeration, brute force)
+- [ ] 03-T8 Seeds/factories; security tests (enumeration, brute force) — includes owner users for the demo tenants `demo-alpha`/`demo-beta` with generated credentials printed once (moved from 02-T6, DEC-016)
 
 Each task, when started, gets: tests · files · feature IDs · evidence (EXECUTION_LOG entry).
 

@@ -100,6 +100,8 @@ cmd_up() {
   wait_healthy api 90; wait_healthy web 60
   say "Applying database migrations"
   "${COMPOSE[@]}" exec -T api php artisan migrate --database=pgsql_owner --force --no-interaction
+  say "Seeding reference data and demo tenants (idempotent)"
+  "${COMPOSE[@]}" exec -T api php artisan db:seed --force --no-interaction
 }
 
 cmd_smoke() {
