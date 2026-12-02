@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Kernel;
 
+use App\Kernel\Database\Integrity\CheckIntegrityCommand;
+use App\Kernel\Database\Integrity\SchemaSnapshotCommand;
 use App\Kernel\Database\Partitions\MaintainPartitionsCommand;
 use App\Kernel\Errors\ProblemRenderer;
 use App\Kernel\Health\Checks\DatabaseCheck;
@@ -76,7 +78,7 @@ final class KernelServiceProvider extends ServiceProvider
     public function boot(): void
     {
         if ($this->app->runningInConsole()) {
-            $this->commands([MaintainPartitionsCommand::class]);
+            $this->commands([MaintainPartitionsCommand::class, CheckIntegrityCommand::class, SchemaSnapshotCommand::class]);
         }
 
         // Export buffered spans after the response has been sent (php-fpm keeps no background thread).
