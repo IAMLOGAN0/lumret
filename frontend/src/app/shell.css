@@ -96,3 +96,39 @@
 .shell__main:focus {
   outline: none;
 }
+
+/* Public pages (PublicLayout): sign-in, invitation, password reset. */
+.public {
+  min-height: 100vh;
+  background: var(--color-surface, Canvas);
+}
+.public__header {
+  padding: 1rem 1.5rem;
+}
+.public__main {
+  max-width: 28rem;
+  margin: 2rem auto;
+  padding: 0 1.5rem 3rem;
+}
+.form {
+  display: grid;
+  gap: 0.5rem;
+}
+.form input,
+.form select {
+  padding: 0.5rem;
+  font: inherit;
+}
+.form button {
+  margin-top: 1rem;
+  padding: 0.6rem 1rem;
+  font: inherit;
+}
+.form__hint {
+  margin: 0;
+  font-size: 0.875rem;
+}
+.form__error {
+  margin: 0;
+  color: var(--color-danger, #b00020);
+}

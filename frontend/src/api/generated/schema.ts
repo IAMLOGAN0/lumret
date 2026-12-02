@@ -44,6 +44,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/invitations/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Show an invitation
+         * @description Public; the token is the credential. Unknown or malformed tokens answer 404, expired/revoked/accepted ones 410,
+         *     both with the same problem body (PHASE-03 spec S3). 30 requests per minute per IP.
+         */
+        get: operations["getInvitation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invitations/{token}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept an invitation
+         * @description New e-mail: creates the account from `name`, `password` (policy S2) and `locale`. Existing account: `password`
+         *     must sign that account in. Accepting verifies the e-mail and emits `identity.invitation_accepted`.
+         *     5 attempts per minute per IP and invitation.
+         */
+        post: operations["acceptInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -73,6 +116,37 @@ export interface components {
             instance?: string;
             request_id?: string;
         };
+        ValidationProblem: components["schemas"]["Problem"] & {
+            /** @enum {unknown} */
+            type?: "urn:lumret:problem:validation-failed";
+            /** @enum {unknown} */
+            status?: 422;
+            errors: {
+                [key: string]: string[];
+            };
+        };
+        /** @enum {string} */
+        Locale: "cs" | "sk" | "de" | "hu" | "pl" | "en";
+        Invitation: {
+            tenant_name: string;
+            /** Format: email */
+            email: string;
+            /** @description True when the invited e-mail already has an account (then only `password` is needed). */
+            account_exists: boolean;
+        };
+        AcceptInvitation: {
+            /** @description Required for a new account. */
+            name?: string;
+            /**
+             * Format: password
+             * @description New account — 12–128 characters, not common, not containing the e-mail (spec S2). Existing account — its password.
+             */
+            password: string;
+            locale?: components["schemas"]["Locale"];
+        };
+        InvitationAccepted: {
+            account_created: boolean;
+        };
         ReadinessProblem: components["schemas"]["Problem"] & {
             /** @enum {unknown} */
             type?: "urn:lumret:problem:dependency-unavailable";
@@ -81,10 +155,48 @@ export interface components {
             checks: components["schemas"]["Checks"];
         };
     };
-    responses: never;
+    responses: {
+        /** @description Unknown, malformed, expired, revoked or already accepted (one message for all). */
+        InvitationUnavailable: {
+            headers: {
+                "X-Request-Id": components["headers"]["X-Request-Id"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"] & {
+                    /** @enum {unknown} */
+                    type?: "urn:lumret:problem:invitation-unavailable";
+                };
+            };
+        };
+        /** @description The request body is invalid; `errors` maps fields to message keys. */
+        ValidationFailed: {
+            headers: {
+                "X-Request-Id": components["headers"]["X-Request-Id"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["ValidationProblem"];
+            };
+        };
+        /** @description Rate limit reached. */
+        TooManyRequests: {
+            headers: {
+                "X-Request-Id": components["headers"]["X-Request-Id"];
+                /** @description Seconds after which the client may retry. */
+                "Retry-After"?: string;
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+    };
     parameters: {
         /** @description Optional client correlation id. Accepted if it matches the pattern; otherwise the server generates one. */
         RequestId: string;
+        /** @description Invitation token from the e-mail link (43 base64url characters). */
+        InvitationToken: string;
     };
     requestBodies: never;
     headers: {
@@ -153,6 +265,81 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ReadinessProblem"];
                 };
             };
+        };
+    };
+    getInvitation: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional client correlation id. Accepted if it matches the pattern; otherwise the server generates one. */
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                /** @description Invitation token from the e-mail link (43 base64url characters). */
+                token: components["parameters"]["InvitationToken"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The invitation can be accepted. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Invitation"];
+                };
+            };
+            404: components["responses"]["InvitationUnavailable"];
+            410: components["responses"]["InvitationUnavailable"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    acceptInvitation: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional client correlation id. Accepted if it matches the pattern; otherwise the server generates one. */
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                /** @description Invitation token from the e-mail link (43 base64url characters). */
+                token: components["parameters"]["InvitationToken"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptInvitation"];
+            };
+        };
+        responses: {
+            /** @description Invitation accepted. */
+            201: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationAccepted"];
+                };
+            };
+            /** @description The invited e-mail has an account and the password does not sign it in. */
+            401: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            404: components["responses"]["InvitationUnavailable"];
+            410: components["responses"]["InvitationUnavailable"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
 }

@@ -283,3 +283,14 @@ decisions · open issues. Never edit past entries; correct them with a new entry
 
 ## 2026-12-02 · Claude Code session 4 · Interim handover
 - DEVELOPER_HANDOVER §A updated for Phase 03 (03-T1, 03-T2 `[x]`; next 03-T3). verify.sh PASS (1 warning).
+
+## 2026-12-02 · Claude Code session 4 · 03-T3 Invitation acceptance
+- Owner: *"continue with 03-T3"*. Task branch `phase/03/t3-invitation-acceptance` (`rev-list --count` = 0).
+- Spec refinement (S3): an existing account accepts with its own password in the request (no session before 03-T4); 03-T4 signs in after acceptance; 03-T6 adds the MFA code.
+- Backend: first module `app/Modules/Identity` (domain/application/infrastructure/http), kernel `ProblemException`, argon2id config, rate limiters, OpenAPI paths (lint valid, frontend types regenerated, drift PASS).
+- Tests: unit + feature 30 passed after fixing my own payload-key assertion (`jsonb` reorders keys). Mutation: password-policy check disabled → 1 failed; restored. Contract test 2 passed.
+- `dev.sh check` #1 Pint 2 style issues → pint; #2 PHPStan 6 errors (test typing) → fixed; then green.
+- Frontend: react-hook-form 7.92.0, zod 4.6.7, @hookform/resolvers 7.0.10 (`npm install --save-exact`, audit 0). Router split into staff shell and public layout; invitation page; 23 messages × 6 languages; 6 Vitest tests. Issues: jsdom `scrollTo` noise → no-op stub in test setup; 3 ESLint errors → `--fix`, which then broke the strict build (index-signature access) → bracket access.
+- Final `dev.sh check` exit 0: PHPStan `[OK] No errors`, Pest 198 passed (664 assertions), Vitest 72 passed, bundle 160.2 kB gzip (budget 250), runtime 11 passed, audits 0, verify.sh PASS (1 warning).
+- Live stack (`dev.sh up`): invitation issued for `demo-alpha` → `GET /api/v1/invitations/{token}` 200 → `/invitations/{token}` SPA 200 → accept 201 `{"account_created":true}` → GET 410 `invitation-unavailable`. (Leaves one synthetic user `smoke.check@example.test` in the dev database.)
+- F-005 → `[~]`. **03-T3 → `[x]`.**

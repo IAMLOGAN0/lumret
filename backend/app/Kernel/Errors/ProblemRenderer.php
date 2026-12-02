@@ -43,6 +43,17 @@ final readonly class ProblemRenderer
             ))->toResponse();
         }
 
+        if ($e instanceof ProblemException) {
+            return (new ProblemDetails(
+                status: $e->status,
+                title: $e->title,
+                type: $e->type,
+                detail: $e->detail,
+                requestId: $requestId,
+                extensions: $e->extensions,
+            ))->toResponse($e->headers);
+        }
+
         if ($e instanceof AuthenticationException) {
             return $this->http(401, $requestId);
         }
