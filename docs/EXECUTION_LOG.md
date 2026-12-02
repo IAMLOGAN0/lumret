@@ -266,3 +266,9 @@ decisions · open issues. Never edit past entries; correct them with a new entry
 - Owner: *"yes approved, merge and start Phase 03"*.
 - `main` = `origin/main` = `1cad36f` → `git merge --no-ff phase/02-database-foundation` → `0272505`; `git diff main phase/02-database-foundation` empty (tree = CI-verified `22c1ff3`). Pushed; GitHub `ci` on `main` @ `0272505` (run 46922299162) → success. Annotated tag `phase-02-complete` → `0272505`, pushed. (A first attempt stopped at a `git rev-parse` usage error before merging; nothing changed.)
 - `git checkout -b phase/03-identity main` → `rev-list --count main..HEAD` = 0. PHASE_CHECKLIST: 02 `[x]`, 03 `[~]`.
+
+## 2026-12-02 · Claude Code session 4 · 03-T1 Requirement spec
+- Task branch `phase/03/t1-requirement-spec` from `phase/03-identity` (`rev-list --count` = 0).
+- Checked before writing: argon2id available in the dev and production PHP images (`PASSWORD_ARGON2ID` defined); sessions already in Redis.
+- Spec S1–S9 + acceptance examples in PHASE-03 §4; boundaries: memberships via outbox event to Phase 04, invitation sending screens Phase 05, tenant e-mail templates Phase 07. F-005 implemented as invitation-based registration (self-service tenant sign-up stays a flag, DEC-005). DEC-019, DEC-020 recorded.
+- **03-T1 → `[x]`.**

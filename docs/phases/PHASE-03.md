@@ -24,10 +24,101 @@ From [FEATURE_CHECKLIST.md](../FEATURE_CHECKLIST.md) (status is tracked there):
 - F-006 — Session-wide "inactive user" logout on next request
 - F-007 — Locale selection per user and session (default Czech)
 
+**Requirement spec (03-T1, 2026-12-02)** — from BUSINESS_RULES §1 (R1.1–R1.3, R1.6), FEATURE_CHECKLIST, DEC-004/005.
+
+*Boundaries with later phases.* Phase 03 builds the **global identity** (people, credentials, sessions, MFA, locale)
+and the **invitation** a person accepts. Memberships, roles and tenant context per request are Phase 04: on acceptance
+Phase 03 writes the outbox event `identity.invitation_accepted` in the same transaction, and Phase 04's consumer
+creates the membership. The screens that *send* invitations are Phase 05 (tenant users, platform admin creating a
+tenant owner); Phase 03 provides the service, seeds and tests. Tenant-customised e-mail templates (F-003 "custom
+templated") use the message templates of Phase 07; Phase 03 ships the **platform default** templates in all six
+languages, which always exist (R1.2).
+
+*S1 Users (global identity).* One user per person, e-mail unique case-insensitively (`citext`). Fields: public id,
+e-mail, name, password hash (**argon2id**), status `active | inactive`, `deleted_at`, locale (default `cs`),
+`is_platform_admin`, `email_verified_at`, `last_login_at`, `auth_version` (int, see S5). Users are platform-level rows
+(no `tenant_id`); row-level security lets the application role see **only the signed-in user**
+(`id = app.user_id`); lookups that must happen before authentication (login, password reset, invitation acceptance)
+run in the Identity module through the platform role (DEC-020). Platform administrators are never impersonated (R1.6,
+enforced in Phase 04).
+
+*S2 Password policy* (NIST SP 800-63B): 12–128 characters, any characters (Unicode normalised NFC); not equal to or
+containing the e-mail's local part; not in a bundled list of the most common passwords. No composition rules, no
+periodic expiry. Errors are field errors (422) naming the broken rule.
+
+*S3 Invitation acceptance (F-005 as invitation-based registration, DEC-005: no self-service tenant sign-up).*
+An invitation (tenant-owned, RLS) holds the e-mail, a token stored only as a SHA-256 hash, inviter, expiry
+(**7 days**), `accepted_at`, `revoked_at`. The link `…/invitations/{token}` is the e-mail verification: accepting it
+sets `email_verified_at`.
+- No account for the e-mail → the person sets name, password (S2) and locale → account created, signed in.
+- Account exists → the person must sign in **as that e-mail** (with MFA if enrolled); then the invitation is accepted for
+  the existing account. A signed-in user with a different e-mail cannot accept it (403).
+- Expired, revoked or already accepted → 410 with one generic message; an unknown token → 404 with the same message.
+  The page shows only the tenant name and the invited e-mail (the token holder already knows it).
+- Acceptance is idempotent per invitation (row lock; a second request after success → 410).
+
+*S4 Login / logout / confirm (F-001, F-002, F-004, R1.1).*
+- `POST /api/v1/auth/login {email, password}`: wrong e-mail, wrong password, inactive and deleted users all answer
+  **401 with the same body and similar timing** (a dummy hash is verified for unknown e-mails) — no enumeration.
+- Throttling: **5 failed attempts per minute per e-mail+IP** (R1.1) and **20 per minute per IP**; then 429 with
+  `Retry-After`. A successful login clears the e-mail+IP counter.
+- MFA enrolled (or platform admin, S6): password success → 200 `{mfa_required: true}`; the session is *pending* until
+  `POST /api/v1/auth/mfa {code | recovery_code}` succeeds (5 attempts per minute per pending session, then the
+  pending state is dropped).
+- `POST /api/v1/auth/logout` only (GET is not a route) → session invalidated, 204.
+- `POST /api/v1/auth/confirm-password {password}` (F-004) → confirmation valid **15 minutes**; required before
+  disabling MFA, regenerating recovery codes and (Phase 05) changing e-mail/password.
+
+*S5 Sessions (F-006, 03-T5).* Laravel session in Redis, same-origin SPA with cookie + CSRF token
+(`X-XSRF-TOKEN`), no bearer tokens for the SPA (DEC-019). Cookie `Secure` (outside local), `HttpOnly`,
+`SameSite=Lax`, host-only. Session id regenerated on login, MFA completion and logout. **Idle timeout 30 min,
+absolute 12 h**. Each session stores the user's `auth_version`; every request compares it — an inactive/deleted user
+or a changed `auth_version` (password reset, "sign out everywhere", deactivation) ends the session on the **next
+request** with 401 (F-006).
+
+*S6 MFA (03-T6).* TOTP (RFC 6238: SHA-1, 6 digits, 30 s, ±1 step), secret encrypted at rest, a code accepted once
+(last used step stored). Enrolment: start → secret + `otpauth://` URI (QR in the UI) → confirm with a valid code →
+**10 single-use recovery codes** shown once (stored hashed). **Mandatory for platform administrators**: until enrolled
+they can only reach enrolment. Others: optional (a tenant-level requirement is Phase 05). Disabling needs a recent
+password confirmation and is refused for platform administrators. Using a recovery code is audited and shows how
+many remain.
+
+*S7 Password reset (F-003, R1.2).* `POST /api/v1/auth/forgot-password {email}` → always **202 with the same body**
+(3 requests per hour per e-mail, 10 per minute per IP; excess requests are silently not sent, still 202). Token single
+use, **60 minutes**, stored hashed; e-mail in the user's locale from the platform default template. `POST
+/api/v1/auth/reset-password {token, email, password}` → 204; invalid/expired token or e-mail mismatch → 422 with one
+generic message. A successful reset increments `auth_version` (all sessions end), invalidates other reset tokens and
+does **not** sign in; inactive users get no e-mail.
+
+*S8 Locale (F-007).* Languages `cs, sk, de, hu, pl, en`; default `cs`. Signed-in: the user's locale
+(`PATCH /api/v1/me {locale}`); the session may override it temporarily (switcher on public pages); anonymous pages use
+the session choice, else `Accept-Language` if supported, else `cs`. E-mails use the recipient's locale.
+
+*S9 Audit and logging.* Audit events (platform-level unless a tenant is involved): `auth.login_succeeded`,
+`auth.login_failed` (actor unknown → no e-mail stored; request id only), `auth.logged_out`,
+`auth.password_reset_requested`, `auth.password_reset_completed`, `auth.mfa_enabled`, `auth.mfa_disabled`,
+`auth.mfa_recovery_code_used`, `identity.invitation_accepted` (tenant-scoped). Logs never contain e-mails,
+passwords, tokens, TOTP secrets or codes.
+
+*Acceptance examples.*
+- Given 5 failed logins for `a@example.test` from one IP within a minute, when a 6th arrives (even with the right
+  password), then 429 and no session.
+- Given an unknown e-mail and a known e-mail with a wrong password, then both responses are byte-identical 401s.
+- Given a signed-in user whose status is set to inactive, when they make their next request, then 401 and the session
+  is gone.
+- Given a platform administrator without MFA, when they log in with the right password, then they can reach only MFA
+  enrolment.
+- Given a reset link used once, when it is used again, then 422 generic.
+- Given an invitation accepted, when the same link is opened again, then 410 generic, and exactly one
+  `identity.invitation_accepted` outbox message exists.
+- Given locale `de` on a user, when they request a password reset, then the e-mail is German.
+
 ## 5. Tasks
 Status: `[ ]` not started · `[~]` in progress · `[x]` completed (verified) · `[!]` blocked (see BLOCKERS.md)
 
-- [ ] 03-T1 Requirement spec for features in scope (docs/requirements/BUSINESS_RULES §1)
+- [x] 03-T1 Requirement spec for features in scope (docs/requirements/BUSINESS_RULES §1)
+  - Files: §4 "Requirement spec" above (S1–S9, acceptance examples); DEC-019 (SPA session auth), DEC-020 (users RLS + pre-auth lookups via the platform role).
+  - Evidence (2026-12-02): spec written against R1.1–R1.3/R1.6, F-001…F-007, DEC-004/005; verify.sh PASS. Each later task cites the S-section it implements.
 - [ ] 03-T2 Users, sessions, password reset tokens, MFA secrets/recovery codes
 - [ ] 03-T3 Invitation acceptance → account creation with password policy and e-mail verification
 - [ ] 03-T4 Login/logout/reset/confirm API + screens; throttling per e-mail+IP and per IP; inactive/deleted users rejected and logged out on next request
