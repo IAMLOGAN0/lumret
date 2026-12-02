@@ -294,3 +294,6 @@ decisions · open issues. Never edit past entries; correct them with a new entry
 - Final `dev.sh check` exit 0: PHPStan `[OK] No errors`, Pest 198 passed (664 assertions), Vitest 72 passed, bundle 160.2 kB gzip (budget 250), runtime 11 passed, audits 0, verify.sh PASS (1 warning).
 - Live stack (`dev.sh up`): invitation issued for `demo-alpha` → `GET /api/v1/invitations/{token}` 200 → `/invitations/{token}` SPA 200 → accept 201 `{"account_created":true}` → GET 410 `invitation-unavailable`. (Leaves one synthetic user `smoke.check@example.test` in the dev database.)
 - F-005 → `[~]`. **03-T3 → `[x]`.**
+
+## 2026-12-02 · Claude Code session 4 · Partial merge of Phase 03 into main (DEC-021)
+- Owner: *"mereg all in main"* → asked (phase incomplete, CLAUDE.md §5) → **"Merge partial Phase 03 now"**. GitHub `ci` on `phase/03-identity` @ `5ae16c5` → success. Merge `--no-ff` into `main`, no tag; Phase 03 stays `[~]`.
