@@ -272,3 +272,11 @@ decisions · open issues. Never edit past entries; correct them with a new entry
 - Checked before writing: argon2id available in the dev and production PHP images (`PASSWORD_ARGON2ID` defined); sessions already in Redis.
 - Spec S1–S9 + acceptance examples in PHASE-03 §4; boundaries: memberships via outbox event to Phase 04, invitation sending screens Phase 05, tenant e-mail templates Phase 07. F-005 implemented as invitation-based registration (self-service tenant sign-up stays a flag, DEC-005). DEC-019, DEC-020 recorded.
 - **03-T1 → `[x]`.**
+
+## 2026-12-02 · Claude Code session 4 · 03-T2 Identity tables
+- Task branch `phase/03/t2-identity-tables` (`rev-list --count` = 0). Tests first: `IdentitySchemaTest` + `RlsTest` additions → 9 failed / 4 passed.
+- `Rls::enableUserIsolation` (policy `user_isolation` on `app.user_id`), `RlsAudit` generalised to tenant and user scopes; migration `create_identity_tables`.
+- First run: 2 identity tests failed — PDO binds strings as text, so raw `bytea` hashes were rejected ("invalid byte sequence for encoding UTF8") → token hashes stored as 64-char sha256 hex with a format check (unmerged migration, so changed in place). Snapshot tests failed as expected → regenerated; diff = 111 added lines, none removed; privilege lines reviewed; `lumret_readonly` additionally revoked from `user_mfa_totp`, `mfa_recovery_codes`.
+- Mutation: `Rls::enableUserIsolation('mfa_recovery_codes')` removed → 2 failed; restored → 7 passed.
+- `dev.sh check` → exit 0: PHPStan `[OK] No errors`, Pest 170 passed (546 assertions), verify.sh PASS (1 warning).
+- **03-T2 → `[x]`.**

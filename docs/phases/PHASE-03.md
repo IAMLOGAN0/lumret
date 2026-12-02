@@ -119,7 +119,10 @@ Status: `[ ]` not started · `[~]` in progress · `[x]` completed (verified) · 
 - [x] 03-T1 Requirement spec for features in scope (docs/requirements/BUSINESS_RULES §1)
   - Files: §4 "Requirement spec" above (S1–S9, acceptance examples); DEC-019 (SPA session auth), DEC-020 (users RLS + pre-auth lookups via the platform role).
   - Evidence (2026-12-02): spec written against R1.1–R1.3/R1.6, F-001…F-007, DEC-004/005; verify.sh PASS. Each later task cites the S-section it implements.
-- [ ] 03-T2 Users, sessions, password reset tokens, MFA secrets/recovery codes
+- [x] 03-T2 Users, sessions, password reset tokens, MFA secrets/recovery codes (spec S1, S3, S6, S7)
+  - Tests: `tests/Feature/Identity/IdentitySchemaTest.php` (app sees only the signed-in user; own-row update only, no create/delete; user constraints; MFA rows per user; reset tokens invisible to the app; invitations tenant-isolated with globally unique token hashes; RlsAudit covers user tables and detects an unprotected one); `tests/Unit/Kernel/Database/RlsTest.php` (user-isolation SQL); snapshot, schema rules and round trip (02-T7 suite).
+  - Files: migration `2026_12_02_000006_create_identity_tables.php`; `Rls::enableUserIsolation`; `RlsAudit` (tenant + user scopes); `backend/database/schema/lumret.snapshot`; `docs/DATA_MODEL.md` §3, §6.
+  - Evidence (2026-12-02): red first (9 failed); `bytea` token hashes failed through PDO (text binding) → sha256 hex text with a format check; mutation — RLS on `mfa_recovery_codes` removed → 2 failed, restored; snapshot diff additions only, reviewed; readonly role revoked from MFA tables. `dev.sh check` exit 0 — PHPStan `[OK] No errors`, **Pest 170 passed (546 assertions)**.
 - [ ] 03-T3 Invitation acceptance → account creation with password policy and e-mail verification
 - [ ] 03-T4 Login/logout/reset/confirm API + screens; throttling per e-mail+IP and per IP; inactive/deleted users rejected and logged out on next request
 - [ ] 03-T5 Session hardening (secure, HttpOnly, SameSite, rotation, idle + absolute timeout)

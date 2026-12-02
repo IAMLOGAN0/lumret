@@ -25,6 +25,13 @@ final class Rls
      */
     public const string CURRENT_TENANT_SQL = "nullif(current_setting('app.tenant_id', true), '')::bigint";
 
+    public const string USER_SETTING = 'app.user_id';
+
+    /**
+     * The signed-in user of the current transaction (DEC-020): `null` when unset, so comparisons are never true.
+     */
+    public const string CURRENT_USER_SQL = "nullif(current_setting('app.user_id', true), '')::bigint";
+
     public static function enableTenantIsolation(string $table, string $column = 'tenant_id'): void
     {
         foreach (self::enableTenantIsolationSql($table, $column) as $sql) {
@@ -45,15 +52,7 @@ final class Rls
      */
     public static function enableTenantIsolationSql(string $table, string $column = 'tenant_id'): array
     {
-        $t = Ddl::identifier($table);
-        $condition = sprintf('%s = %s', Ddl::identifier($column), self::CURRENT_TENANT_SQL);
-
-        return [
-            "alter table {$t} enable row level security",
-            "alter table {$t} force row level security",
-            "create policy tenant_isolation on {$t} using ({$condition}) with check ({$condition})",
-            sprintf('create policy platform_access on %s to %s using (true) with check (true)', $t, self::PLATFORM_ROLE),
-        ];
+        return self::isolationSql('tenant_isolation', $table, $column, self::CURRENT_TENANT_SQL);
     }
 
     /**
@@ -61,11 +60,69 @@ final class Rls
      */
     public static function disableTenantIsolationSql(string $table): array
     {
+        return self::disableSql('tenant_isolation', $table);
+    }
+
+    /**
+     * Global, user-owned tables (users and their credentials): rows of the signed-in user only (DEC-020).
+     */
+    public static function enableUserIsolation(string $table, string $column = 'user_id'): void
+    {
+        foreach (self::enableUserIsolationSql($table, $column) as $sql) {
+            DB::statement($sql);
+        }
+    }
+
+    public static function disableUserIsolation(string $table): void
+    {
+        foreach (self::disableUserIsolationSql($table) as $sql) {
+            DB::statement($sql);
+        }
+    }
+
+    /**
+     * @param  string  $column  `user_id`, or `id` for the table `users`
+     * @return list<string>
+     */
+    public static function enableUserIsolationSql(string $table, string $column = 'user_id'): array
+    {
+        return self::isolationSql('user_isolation', $table, $column, self::CURRENT_USER_SQL);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function disableUserIsolationSql(string $table): array
+    {
+        return self::disableSql('user_isolation', $table);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function isolationSql(string $policy, string $table, string $column, string $current): array
+    {
+        $t = Ddl::identifier($table);
+        $condition = sprintf('%s = %s', Ddl::identifier($column), $current);
+
+        return [
+            "alter table {$t} enable row level security",
+            "alter table {$t} force row level security",
+            "create policy {$policy} on {$t} using ({$condition}) with check ({$condition})",
+            sprintf('create policy platform_access on %s to %s using (true) with check (true)', $t, self::PLATFORM_ROLE),
+        ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function disableSql(string $policy, string $table): array
+    {
         $t = Ddl::identifier($table);
 
         return [
             "drop policy if exists platform_access on {$t}",
-            "drop policy if exists tenant_isolation on {$t}",
+            "drop policy if exists {$policy} on {$t}",
             "alter table {$t} no force row level security",
             "alter table {$t} disable row level security",
         ];
