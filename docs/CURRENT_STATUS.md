@@ -6,7 +6,7 @@ _Last updated: 2026-12-01 · by: Claude Code session 4 (Phase 01 complete; Phase
 |---|---|
 | Current phase | **02 — Database foundation & seed framework** (`[~]`, file `docs/phases/PHASE-02.md`) |
 | Previous phase | 01 — all tasks and acceptance criteria verified (CI run 46694636521 green); owner approved Phase 02 on 2026-12-01; merged into `main` as `1cad36f`, tag `phase-01-complete` → `1cad36f` (2026-12-02, local; push of `main` + tag pending owner authorization). Phase 00 `[x]`, tag `phase-00-complete` → `ff7755b` |
-| Current task | 02-T9 backup/restore drill + destructive-command guard (02-T1…T8 `[x]`; DEC-018) |
+| Current task | Phase 02 boundary — all 9 tasks and 4 acceptance criteria verified; awaiting owner approval for Phase 03 (open staging sub-items: BLK-012) |
 | Application code | empty production-shaped skeleton (backend, frontend, runtime, API contract, images, CI); no business features |
 | Branch | `phase/02-database-foundation` (from `phase/01-technical-foundation` @ `191d015`); Phase 01 branch pushed to `origin` |
 | Latest verified commit | see DEVELOPER_HANDOVER.md §5 |

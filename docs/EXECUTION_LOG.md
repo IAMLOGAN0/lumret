@@ -249,3 +249,11 @@ decisions · open issues. Never edit past entries; correct them with a new entry
 - Acceptance "benchmark queries meet targets" → met at 1/10 scale (raw-answer dashboards excluded by design); full volume on staging open.
 - User: "the branch you create also push them" → pushed `phase/01/t9-fresh-clone-fixes`, `phase/02/t3`…`t7` task branches; task branches are pushed from now on.
 - **02-T8 → `[x]`.**
+
+## 2026-12-02 · Claude Code session 4 · 02-T9 Destructive-command guard and backup/restore drill
+- Task branch `phase/02/t9-backup-guard` from the phase branch (`rev-list --count` = 0); guard, test, drill script and runbook were drafted on the 02-T8 branch while the benchmark ran (not committed there).
+- `DestructiveCommandGuard` (Laravel `DB::prohibitDestructiveCommands` unless `local`/`testing`), applied in `KernelServiceProvider::boot`. Tests 7 passed (45 assertions); mutation `prohibitDestructiveCommands(false)` → 5 failed; restored.
+- `php.sh` now sets `APP_ENV=local` (the tool container defaulted to production, which the guard would block). Side effect found by `dev.sh check`: SeedingTest saw environment `local` — Laravel reads `$_SERVER` before `$_ENV`, so phpunit's forced `<env>` did not win over a container variable. Fix: `<server>` pins for `APP_ENV`, `DB_CONNECTION`, `DB_DATABASE`, `DB_URL`. Proof: `TestEnvironmentTest` with `DB_DATABASE=lumret APP_ENV=production` passed in → passes; with the old phpunit.xml (stashed) → fails. (Before this fix no test run had a container `APP_ENV`/`DB_DATABASE`, so the dev database was never at risk; dev tenants verified intact.)
+- `dev.sh up` → migration `000005` applied to the dev DB, seeding idempotent, smoke 200. `bash scripts/backup-drill.sh` → counts identical for 13 tables, `schema-snapshot --check` matches, `lumret:db:integrity` OK, dump 68 K / 369 ms, restore 1 054 ms; scratch DB and dump removed (verified).
+- `dev.sh check` → exit 0: PHPStan `[OK] No errors`, Pest 161 passed (507 assertions), verify.sh PASS (1 warning).
+- BLK-012 opened (staging for the full-volume benchmark and the staging drill). **02-T9 → `[x]`** (local scope, DEC-018). All Phase 02 acceptance criteria `[x]`.

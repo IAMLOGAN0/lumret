@@ -8,6 +8,7 @@ use App\Kernel\Database\Integrity\SchemaRules;
 use App\Kernel\Database\Integrity\SchemaSnapshot;
 use App\Kernel\Database\RlsAudit;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\PendingCommand;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Concerns\RefreshDatabaseAsOwner;
 use Tests\TestCase;
@@ -40,6 +41,23 @@ final class SchemaIntegrityTest extends TestCase
             'The schema differs from database/schema/lumret.snapshot. If the change is intended, run '
             .'`php artisan lumret:db:schema-snapshot` and commit the reviewed diff with the migration.',
         );
+    }
+
+    #[Test]
+    public function the_snapshot_check_command_passes_on_the_migrated_schema_and_fails_on_a_change(): void
+    {
+        $this->snapshotCheck()->expectsOutputToContain('Schema matches the committed snapshot.')->assertSuccessful()->run();
+
+        DB::connection('pgsql_owner')->statement('create table drift_probe (id bigint generated always as identity primary key)');
+        $this->snapshotCheck()->expectsOutputToContain('Schema differs')->assertFailed()->run();
+    }
+
+    private function snapshotCheck(): PendingCommand
+    {
+        $command = $this->artisan('lumret:db:schema-snapshot', ['--check' => true]);
+        $this->assertInstanceOf(PendingCommand::class, $command);
+
+        return $command;
     }
 
     #[Test]

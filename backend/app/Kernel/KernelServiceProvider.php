@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Kernel;
 
+use App\Kernel\Database\DestructiveCommandGuard;
 use App\Kernel\Database\Integrity\CheckIntegrityCommand;
 use App\Kernel\Database\Integrity\SchemaSnapshotCommand;
 use App\Kernel\Database\Partitions\MaintainPartitionsCommand;
@@ -77,6 +78,8 @@ final class KernelServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        DestructiveCommandGuard::apply((string) $this->app->environment());
+
         if ($this->app->runningInConsole()) {
             $this->commands([MaintainPartitionsCommand::class, CheckIntegrityCommand::class, SchemaSnapshotCommand::class]);
         }
