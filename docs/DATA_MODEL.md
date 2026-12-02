@@ -293,3 +293,13 @@ erDiagram
 | No `DB::raw`, `DB::unprepared`, interpolated `DB::statement`, `->enum()` or `create type` in migrations | `MigrationFilesTest` |
 | `php artisan make:migration` produces a convention-following skeleton | `backend/stubs/migration*.stub` |
 | Framework tables (`jobs`, `job_batches`, `failed_jobs`) keep Laravel's shape; they are platform tables, listed as exceptions in the integrity suite | 02-T7 |
+
+## 9. Data-integrity suite (02-T7)
+
+| Check | Where | When |
+|---|---|---|
+| **Schema snapshot**: tables, columns, constraints, indexes, RLS policies, privileges of the three roles, functions (body hash, config, ACL), extensions — partitions excluded | `App\Kernel\Database\Integrity\SchemaSnapshot`, committed file `backend/database/schema/lumret.snapshot`, `SchemaIntegrityTest` | every CI run; after adding a migration run `php artisan lumret:db:schema-snapshot` and commit the reviewed diff with it |
+| **Schema rules**: primary key; `id` identity always; `tenant_id` not null (except `audit_events`, `outbox_messages`) with FK to `tenants(id)`; no `timestamp` without time zone; no `json`; every FK has an index leading with its columns; no enum types. Framework tables (`migrations`, `jobs`, `job_batches`, `failed_jobs`) exempt | `SchemaRules`, `SchemaIntegrityTest` (clean schema + one fixture per rule) | every CI run; nightly |
+| **Row-level security** (§3) and directly accessible partitions (§4) | `RlsAudit` | every CI run; nightly |
+| **Migrations up/down/up**: `migrate:reset` leaves only `migrations`; re-migrating yields the identical snapshot | `DataIntegrityTest` | every CI run |
+| **Data invariants**: no `NOT VALID` constraints (unchecked existing rows = possible orphans); default partitions empty; outbox rows not published before they occurred. Each later module adds its invariants | `DataInvariants`, `DataIntegrityTest` | nightly `php artisan lumret:db:integrity` (03:00 UTC, exit 1 on any violation) |

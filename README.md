@@ -41,6 +41,7 @@ bash scripts/dev.sh check    # every local CI gate: lint, static analysis, tests
 bash scripts/dev.sh verify   # repository verification (docs, checklists, secrets, independence, structure)
 bash scripts/php.sh <cmd>    # any PHP/Composer/artisan command in the PHP 8.4 container, e.g. php artisan about
 bash scripts/php.sh php artisan migrate --database=pgsql_owner   # migrations run as the schema owner (the app role has no DDL)
+bash scripts/php.sh env DB_DATABASE=lumret_test php artisan lumret:db:schema-snapshot   # after a migration: refresh the schema snapshot, review, commit
 ```
 
 ## Repository layout

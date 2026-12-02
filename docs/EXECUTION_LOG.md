@@ -232,3 +232,11 @@ decisions · open issues. Never edit past entries; correct them with a new entry
 - `dev.sh up` (seeding step added): "Reference data version 1 already applied", "Demo tenant demo-alpha ready", "Demo tenant demo-beta ready" — then smoke **failed: `/health/ready` 502**. Cause: the api container was recreated (new IP) while `web` kept running, and nginx had resolved `api:9000` once at start (pre-existing since 01-T6). Fix (`fix(infra)` commit): `resolver 127.0.0.11 valid=10s` + variable `fastcgi_pass`. Verified: `dev.sh up` smoke OK, then `compose up -d --force-recreate api` alone → smoke OK (the case that gave 502).
 - `dev.sh check` #1/#2: PHPStan 2 then 1 errors in the test (mixed) → fixed; #3 → exit 0: PHPStan `[OK] No errors`, Pest 143 passed (408 assertions), verify.sh PASS (1 warning).
 - DEC-016 (demo-tenant owner credentials move to 03-T8; owner to confirm). **02-T6 → `[x]`.**
+
+## 2026-12-02 · Claude Code session 4 · 02-T7 Data-integrity suite
+- Task branch `phase/02/t7-integrity-suite` (`rev-list --count` = 0). GitHub `ci` on the phase branch @ `519a4ab` (02-T5) → success.
+- Implemented `SchemaSnapshot`, `SchemaRules`, `DataInvariants`, commands `lumret:db:integrity` (nightly 03:00 UTC) and `lumret:db:schema-snapshot`.
+- First `lumret:db:integrity` on `lumret_test` → 1 violation: FK `tenant_feature_flags.feature_flag_id` without a supporting index (02-T4 gap). Fixed by a new migration (merged migrations are not edited) → `Database integrity: OK`. Snapshot written (230 lines) and reviewed (tables, policies, privilege matrix, functions).
+- Tests: `SchemaIntegrityTest` + `DataIntegrityTest` → database suite 61 passed (242 assertions). Mutations: (1) index migration moved away → 4 failed (snapshot + rules); (2) `down()` of `create_core_tables` without `dropIfExists('seed_runs')` → round trip failed; both restored, `migrate:fresh` on `lumret_test`, 61 passed.
+- `dev.sh check` #1: PHPStan 3 errors → fixed (typed helper, explicit `->run()` for the migrate commands); #2 → exit 0: PHPStan `[OK] No errors`, Pest 152 passed (451 assertions), verify.sh PASS (1 warning).
+- **02-T7 → `[x]`.**
