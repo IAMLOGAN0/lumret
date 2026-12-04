@@ -68,6 +68,8 @@ sets `email_verified_at`.
   `POST /api/v1/auth/mfa {code | recovery_code}` succeeds (5 attempts per minute per pending session, then the
   pending state is dropped).
 - `POST /api/v1/auth/logout` only (GET is not a route) → session invalidated, 204.
+- 03-T4 notes: until 03-T6 a platform administrator signs in with the password alone (MFA enrolment is enforced
+  there). Every write under `/api/v1` needs the CSRF header; a missing/stale token answers **419** (Laravel).
 - `POST /api/v1/auth/confirm-password {password}` (F-004) → confirmation valid **15 minutes**; required before
   disabling MFA, regenerating recovery codes and (Phase 05) changing e-mail/password.
 
@@ -87,7 +89,9 @@ many remain.
 
 *S7 Password reset (F-003, R1.2).* `POST /api/v1/auth/forgot-password {email}` → always **202 with the same body**
 (3 requests per hour per e-mail, 10 per minute per IP; excess requests are silently not sent, still 202). Token single
-use, **60 minutes**, stored hashed; e-mail in the user's locale from the platform default template. `POST
+use, **60 minutes**, stored hashed; e-mail in the user's locale from the platform default template. The link carries
+**only the token** (`/reset-password?token=…`); the reset page asks for the e-mail, so addresses never appear in URLs
+or access logs. `POST
 /api/v1/auth/reset-password {token, email, password}` → 204; invalid/expired token or e-mail mismatch → 422 with one
 generic message. A successful reset increments `auth_version` (all sessions end), invalidates other reset tokens and
 does **not** sign in; inactive users get no e-mail.
@@ -130,7 +134,10 @@ Status: `[ ]` not started · `[~]` in progress · `[x]` completed (verified) · 
   - Files: `backend/app/Modules/Identity/**` (first module: Domain PasswordPolicy/CommonPasswords/InvitationToken/InvitationStatus; Application InvitationService + port + DTOs + problems; Infrastructure DatabaseInvitationRepository on `pgsql_platform`; Http controller + request; IdentityServiceProvider with rate limiters), `App\Kernel\Errors\ProblemException` (+ renderer), `config/hashing.php` (argon2id), `routes/api.php`, `api/openapi/lumret-v1.yaml` (2 paths, shared responses), frontend: router split (staff shell / public layout), `PublicLayout`, `modules/identity/{invitations.ts,InvitationPage.tsx}`, 23 messages × 6 languages (non-English drafts), react-hook-form 7.92.0 + zod 4.6.7 + @hookform/resolvers 7.0.10 (exact pins).
   - Evidence (2026-12-02): backend identity/unit 30 passed; mutation — policy check disabled → 1 failed, restored; contract 2 passed; frontend identity 6 passed; `dev.sh check` exit 0 — PHPStan `[OK] No errors`, **Pest 198 passed (664 assertions)**, **Vitest 72 passed**, bundle **160.2 kB** gzip ≤ 250 kB (+39 kB: form libraries + page), audits 0. Live stack: issue → GET 200 → SPA 200 → accept 201 → GET 410.
   - Follow-ups recorded: sign-in after acceptance (03-T4), MFA code for enrolled accounts (03-T6), frontend fallback locale is `en` but spec S8 says `cs` (03-T7).
-- [ ] 03-T4 Login/logout/reset/confirm API + screens; throttling per e-mail+IP and per IP; inactive/deleted users rejected and logged out on next request
+- [x] 03-T4 Login/logout/reset/confirm API + screens; throttling per e-mail+IP and per IP; inactive/deleted users rejected and logged out on next request (spec S4, S5 part, S7; F-001…F-004, F-006)
+  - Tests: `tests/Feature/Identity/AuthenticationTest.php` (sign-in + session + audit; four failure kinds byte-identical; 5/min per e-mail+IP locks even the right password; 20/min per IP; success clears the counter; sign-out; POST-only logout; deactivation and auth_version end the session on the next request; confirm-password; argon2id cost upgrade; invitation acceptance signs in), `tests/Feature/Identity/PasswordResetTest.php` (mail in the user's language with token-only link, hash stored; unknown/inactive same answer no mail; 3/hour; reset once + all sessions end + other tokens void; generic invalid-link answer incl. expiry; policy keeps the token), `tests/Contract/AuthContractTest.php` (all six endpoints), `tests/Concerns/CarriesSession.php` (requests behave like browser requests); frontend `src/modules/identity/AuthPages.test.tsx` (guard redirect, sign-in + CSRF header, failure and throttle messages, sign-out, forgot, reset success / invalid link / rejected password / missing token).
+  - Files: Identity `Application/Authentication/*` (LoginService, PasswordResetService, ports, problems), `Infrastructure/Authentication/*` (account/reset repositories on `pgsql_platform`, mailer + `PasswordResetMail`), `Http/Authentication/{IdentityUser,IdentityUserProvider}`, `Http/SessionAuthenticator`, `Http/Middleware/EnsureSessionIsValid`, controllers + requests; `config/auth.php` (provider `identity`), `bootstrap/app.php` (`spa` group: cookies, session, CSRF, session check), `routes/api.php`, `resources/views/mail/identity/password-reset-text.blade.php`, `lang/{cs,sk,de,hu,pl,en}/identity.php`; OpenAPI (6 paths, cookie security scheme); frontend: API client CSRF middleware, `session.ts`, `LoginPage`, `ForgotPasswordPage`, `ResetPasswordPage`, router with context + staff guard, shell user name + sign-out, 20 messages × 6 languages.
+  - Evidence (2026-12-04): backend identity 35 passed; mutation — session check disabled → 2 failed, restored; `dev.sh check` exit 0 — PHPStan `[OK] No errors`, **Pest 218 passed (845 assertions)**, **Vitest 81 passed**, bundle 163.4 kB gzip. Live stack: session `{"authenticated":false}` → login **without CSRF header 419** → with header 200 → session authenticated → cookies `lumret-session` HttpOnly host-only, `XSRF-TOKEN` readable → logout 204 → anonymous; forgot-password 202 → Mailpit "Reset your LUMRET password" with token-only link.
 - [ ] 03-T5 Session hardening (secure, HttpOnly, SameSite, rotation, idle + absolute timeout)
 - [ ] 03-T6 TOTP MFA + recovery codes
 - [ ] 03-T7 Locale per user/session (6 languages)

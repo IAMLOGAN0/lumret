@@ -1,8 +1,10 @@
-import { Link, Outlet } from '@tanstack/react-router';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link, Outlet, useNavigate } from '@tanstack/react-router';
 import type { ChangeEvent } from 'react';
 import { useT } from '../i18n/useT';
 import { usePreferences } from '../modules/preferences/PreferencesProvider';
 import { isThemePreference, THEME_PREFERENCES } from '../modules/preferences/theme';
+import { logout, sessionQuery, type Session } from '../modules/identity/session';
 import './shell.css';
 
 const NAV_ID = 'main-navigation';
@@ -28,6 +30,16 @@ export function AppShell() {
   const { theme, setTheme, rail, toggleRail } = usePreferences();
   const collapsed = rail === 'collapsed';
   const railLabel = collapsed ? t('shell.rail.expand') : t('shell.rail.collapse');
+  // Loaded by the staff route guard before the shell renders.
+  const { data: session } = useQuery(sessionQuery);
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const signOut = async (): Promise<void> => {
+    await logout();
+    const signedOut: Session = { kind: 'anonymous' };
+    queryClient.setQueryData(sessionQuery.queryKey, signedOut);
+    await navigate({ to: '/login' });
+  };
 
   const onThemeChange = (event: ChangeEvent<HTMLSelectElement>): void => {
     if (isThemePreference(event.target.value)) {
@@ -63,6 +75,10 @@ export function AppShell() {
             ))}
           </select>
         </label>
+        {session?.kind === 'authenticated' && <span className="shell__user">{session.user.name}</span>}
+        <button type="button" className="button" onClick={() => void signOut()}>
+          {t('identity.logout')}
+        </button>
       </header>
       <nav id={NAV_ID} className="shell__rail" aria-label={t('shell.nav.label')}>
         <ul>

@@ -297,3 +297,12 @@ decisions · open issues. Never edit past entries; correct them with a new entry
 
 ## 2026-12-02 · Claude Code session 4 · Partial merge of Phase 03 into main (DEC-021)
 - Owner: *"mereg all in main"* → asked (phase incomplete, CLAUDE.md §5) → **"Merge partial Phase 03 now"**. GitHub `ci` on `phase/03-identity` @ `5ae16c5` → success. Merge `--no-ff` into `main`, no tag; Phase 03 stays `[~]`.
+
+## 2026-12-04 · Claude Code session 4 · 03-T4 Sign-in, sign-out, reset, confirm
+- Owner: *"continue"*. Task branch `phase/03/t4-authentication` from `phase/03-identity` (`rev-list --count` = 0), pushed at creation.
+- Environment: postgres/redis/mail/object-storage had been stopped outside the session (first test run: "could not translate host name postgres") → `compose up -d --wait` infra; data intact (2 tenants).
+- Backend: LoginService (throttles on hashed keys, dummy hash for unknown e-mails, audit without e-mails), PasswordResetService (token-only links, 60 min, 3/h per e-mail, 10/min per IP), session guard with Identity provider, `spa` middleware group, EnsureSessionIsValid, OpenAPI 6 paths. Issues: argon2id hasher with `verify` rejects non-argon hashes → test changed to the real case (older argon2id cost settings rehashed); Laravel caches controller instances on routes, so re-faking Mail mid-test did not reach the mailer → test reads the newest mail of one fake; Pint 9 style issues; PHPStan errors in provider/tests → fixed. Mutation: session check disabled → 2 failed; restored. Backend committed separately (`790608c`).
+- Frontend: CSRF header middleware, session module + guard, login/forgot/reset pages, shell sign-out, 20 messages × 6. Issues: new message keys not in `en.json` caught only by the strict build; `ensureQueryData`/`fetchQuery` deprecated → `queryClient.query`; literal widening in `setQueryData` → typed `Session`.
+- `dev.sh check` → exit 0: PHPStan OK, Pest 218 passed (845 assertions), Vitest 81 passed, bundle 163.4 kB gzip, runtime 11 passed, audits 0, verify.sh PASS (1 warning).
+- Live stack (`dev.sh up`): CSRF enforced (419 without header), login/session/logout OK through nginx, `lumret-session` HttpOnly; reset e-mail delivered to Mailpit in the user's locale with token-only link.
+- F-001, F-002, F-006 → `[x]`; F-003, F-004 → `[~]`. **03-T4 → `[x]`.**
