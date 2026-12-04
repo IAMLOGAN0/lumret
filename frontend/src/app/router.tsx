@@ -1,24 +1,57 @@
-import { createRootRoute, createRoute, createRouter, Outlet, type RouterHistory } from '@tanstack/react-router';
+import type { QueryClient } from '@tanstack/react-query';
+import { createRootRouteWithContext, createRoute, createRouter, Outlet, redirect, type RouterHistory } from '@tanstack/react-router';
 import { EmptyState } from '../design-system/primitives/States';
+import { ForgotPasswordPage } from '../modules/identity/ForgotPasswordPage';
 import { InvitationPage } from '../modules/identity/InvitationPage';
+import { LoginPage } from '../modules/identity/LoginPage';
+import { ResetPasswordPage } from '../modules/identity/ResetPasswordPage';
+import { sessionQuery } from '../modules/identity/session';
 import { AppShell } from './AppShell';
 import { HomePage } from './HomePage';
 import { PublicLayout } from './PublicLayout';
 
-const rootRoute = createRootRoute({ component: Outlet });
+interface RouterContext {
+  queryClient: QueryClient;
+}
 
-// Signed-in staff area: shell with navigation.
-const staffLayout = createRoute({ getParentRoute: () => rootRoute, id: 'staff', component: AppShell, notFoundComponent: () => <EmptyState /> });
+const rootRoute = createRootRouteWithContext<RouterContext>()({ component: Outlet });
+
+// Signed-in staff area: shell with navigation. Without a session → /login (the server enforces it too).
+const staffLayout = createRoute({
+  getParentRoute: () => rootRoute,
+  id: 'staff',
+  component: AppShell,
+  notFoundComponent: () => <EmptyState />,
+  beforeLoad: async ({ context }) => {
+    const session = await context.queryClient.query(sessionQuery);
+    if (session.kind !== 'authenticated') {
+      // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router's redirect protocol
+      throw redirect({ to: '/login' });
+    }
+    return { user: session.user };
+  },
+});
 const homeRoute = createRoute({ getParentRoute: () => staffLayout, path: '/', component: HomePage });
 
-// Public pages (no sign-in): invitation acceptance; sign-in and password reset follow in 03-T4.
+// Public pages (no sign-in).
 const publicLayout = createRoute({ getParentRoute: () => rootRoute, id: 'public', component: PublicLayout });
+const loginRoute = createRoute({ getParentRoute: () => publicLayout, path: '/login', component: LoginPage });
+const forgotRoute = createRoute({ getParentRoute: () => publicLayout, path: '/forgot-password', component: ForgotPasswordPage });
+const resetRoute = createRoute({ getParentRoute: () => publicLayout, path: '/reset-password', component: ResetPasswordPage });
 const invitationRoute = createRoute({ getParentRoute: () => publicLayout, path: '/invitations/$token', component: InvitationPage });
 
-const routeTree = rootRoute.addChildren([staffLayout.addChildren([homeRoute]), publicLayout.addChildren([invitationRoute])]);
+const routeTree = rootRoute.addChildren([
+  staffLayout.addChildren([homeRoute]),
+  publicLayout.addChildren([loginRoute, forgotRoute, resetRoute, invitationRoute]),
+]);
 
-export function createAppRouter(history?: RouterHistory) {
-  return createRouter({ routeTree, defaultNotFoundComponent: () => <EmptyState />, ...(history !== undefined && { history }) });
+export function createAppRouter(queryClient: QueryClient, history?: RouterHistory) {
+  return createRouter({
+    routeTree,
+    context: { queryClient },
+    defaultNotFoundComponent: () => <EmptyState />,
+    ...(history !== undefined && { history }),
+  });
 }
 
 declare module '@tanstack/react-router' {

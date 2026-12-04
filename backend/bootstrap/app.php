@@ -27,6 +27,15 @@ return Application::configure(basePath: dirname(__DIR__))
         // Order: request id first, then the request span (which records the id).
         $middleware->prepend([AssignRequestId::class, TraceRequests::class]);
         $middleware->alias([MarkPublic::ALIAS => MarkPublic::class]);
+        // Staff SPA API: same-origin session cookie + CSRF token (DEC-019); sessions end when the user's
+        // auth_version changes or the user is deactivated (EnsureSessionIsValid, F-006).
+        $middleware->group('spa', [
+            Illuminate\Cookie\Middleware\EncryptCookies::class,
+            Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse::class,
+            Illuminate\Session\Middleware\StartSession::class,
+            Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class,
+            App\Modules\Identity\Http\Middleware\EnsureSessionIsValid::class,
+        ]);
     })
     ->withExceptions(static function (Exceptions $exceptions): void {
         // Laravel's own logging stays on (JSON, redacted); these hooks add error tracking and span events.

@@ -13,10 +13,11 @@ if (container === null) {
 }
 
 const locale = detectLocale(navigator.languages);
+const queryClient = createQueryClient();
 document.documentElement.lang = locale;
 
 createRoot(container).render(
   <StrictMode>
-    <App router={createAppRouter()} queryClient={createQueryClient()} locale={locale} />
+    <App router={createAppRouter(queryClient)} queryClient={queryClient} locale={locale} />
   </StrictMode>,
 );
