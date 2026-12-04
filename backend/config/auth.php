@@ -62,10 +62,10 @@ return [
     */
 
     'providers' => [
-        // Identity (users, memberships) is built in Phase 03; until then no user model exists.
+        // Identity module (PHASE-03, DEC-020): users by id through the platform role; credentials are checked by
+        // LoginService (throttling, audit), never by the guard itself.
         'users' => [
-            'driver' => 'database',
-            'table' => 'users',
+            'driver' => 'identity',
         ],
 
         // 'users' => [
