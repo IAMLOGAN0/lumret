@@ -297,3 +297,26 @@ decisions · open issues. Never edit past entries; correct them with a new entry
 
 ## 2026-12-02 · Claude Code session 4 · Partial merge of Phase 03 into main (DEC-021)
 - Owner: *"mereg all in main"* → asked (phase incomplete, CLAUDE.md §5) → **"Merge partial Phase 03 now"**. GitHub `ci` on `phase/03-identity` @ `5ae16c5` → success. Merge `--no-ff` into `main`, no tag; Phase 03 stays `[~]`.
+
+## 2026-12-04 · Claude Code session 4 · 03-T4 Sign-in, sign-out, reset, confirm
+- Owner: *"continue"*. Task branch `phase/03/t4-authentication` from `phase/03-identity` (`rev-list --count` = 0), pushed at creation.
+- Environment: postgres/redis/mail/object-storage had been stopped outside the session (first test run: "could not translate host name postgres") → `compose up -d --wait` infra; data intact (2 tenants).
+- Backend: LoginService (throttles on hashed keys, dummy hash for unknown e-mails, audit without e-mails), PasswordResetService (token-only links, 60 min, 3/h per e-mail, 10/min per IP), session guard with Identity provider, `spa` middleware group, EnsureSessionIsValid, OpenAPI 6 paths. Issues: argon2id hasher with `verify` rejects non-argon hashes → test changed to the real case (older argon2id cost settings rehashed); Laravel caches controller instances on routes, so re-faking Mail mid-test did not reach the mailer → test reads the newest mail of one fake; Pint 9 style issues; PHPStan errors in provider/tests → fixed. Mutation: session check disabled → 2 failed; restored. Backend committed separately (`790608c`).
+- Frontend: CSRF header middleware, session module + guard, login/forgot/reset pages, shell sign-out, 20 messages × 6. Issues: new message keys not in `en.json` caught only by the strict build; `ensureQueryData`/`fetchQuery` deprecated → `queryClient.query`; literal widening in `setQueryData` → typed `Session`.
+- `dev.sh check` → exit 0: PHPStan OK, Pest 218 passed (845 assertions), Vitest 81 passed, bundle 163.4 kB gzip, runtime 11 passed, audits 0, verify.sh PASS (1 warning).
+- Live stack (`dev.sh up`): CSRF enforced (419 without header), login/session/logout OK through nginx, `lumret-session` HttpOnly; reset e-mail delivered to Mailpit in the user's locale with token-only link.
+- F-001, F-002, F-006 → `[x]`; F-003, F-004 → `[~]`. **03-T4 → `[x]`.**
+
+## 2026-12-05 · Claude Code session 4 · 03-T5 Session hardening
+- Owner: *"continue"*. Task branch `phase/03/t5-session-hardening` from `phase/03-identity` (`rev-list --count` = 0).
+- Environment: infrastructure containers stopped again (first test run: "could not translate host name postgres") → `compose up -d --wait`; data intact.
+- Backend: `config/session.php` pins the spec S5 values (cookie `lumret-session`, lifetime 30, HttpOnly, SameSite=Lax, host-only, Secure unless `APP_ENV=local` or `SESSION_SECURE_COOKIE` says otherwise, no expire-on-close/partitioned overrides); `lumret.sessions.absolute_minutes` = 720. `SessionAuthenticator` stores sign-in time and last activity; `EnsureSessionIsValid` ends the session on idle > 30 min, ≥ 12 h after sign-in, or missing timestamps — independent of the store's TTL. OpenAPI `session` scheme describes flags and limits.
+- Tests: `SessionHardeningTest` 7 passed (cookie flags, CSRF cookie, new id on sign-in/out and old id worthless, idle with activity renewal, absolute 12 h with activity every 25 min, store-independent idle, missing timestamps). Mutations, each restored: absolute check off → 1 failed; idle check off → 2 failed; activity update off → 2 failed; missing timestamps accepted → 1 failed; Secure inverted → 2 failed.
+- Frontend: `onSessionEnded` (any 401 except credential checks: login, invitations) → session query set anonymous + `router.invalidate()` → staff area redirects to `/login`. 2 Vitest tests; mutation (no invalidate) → 1 failed; restored.
+- `dev.sh check` #1 Pint 1 style issue (config/session.php blank lines) → pint; #2 exit 0: Pest 225 passed (935 assertions), Vitest 83 passed, bundle 163.8 kB gzip (budget 250), runtime 11 passed.
+- Live stack: first `up --build` failed on `npm ci` ECONNRESET (registry network) → retried, OK. Through nginx (local, HTTP): `lumret-session` `Max-Age=1800; path=/; httponly; samesite=lax`, no Domain, no Secure (local); `XSRF-TOKEN` not HttpOnly. Sign-in 200 with a throwaway synthetic user, Redis session key TTL 1800, logout 204, user deleted.
+- **03-T5 → `[x]`.**
+- GitHub `ci` on `phase/03-identity` @ `6aa2404` (run 47509627853) → success, all 8 jobs.
+
+## 2026-12-05 · Claude Code session 4 · Second partial merge of Phase 03 into main (DEC-021)
+- Owner: *"merge all to main"*. Same exception as DEC-021 (note added there): `phase/03-identity` with 03-T1…T5 merged `--no-ff` into `main`, no tag; Phase 03 stays `[~]`.

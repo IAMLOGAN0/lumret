@@ -147,7 +147,193 @@ paths:
           $ref: '#/components/responses/ValidationFailed'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+  /api/v1/auth/session:
+    get:
+      tags: [identity]
+      operationId: getSession
+      summary: Current session
+      description: Who is signed in, if anyone. Also sets the `XSRF-TOKEN` cookie the SPA echoes as `X-XSRF-TOKEN` on writes (DEC-019).
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+      responses:
+        '200':
+          description: Session state.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/X-Request-Id'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionState'
+  /api/v1/auth/login:
+    post:
+      tags: [identity]
+      operationId: login
+      summary: Sign in with e-mail and password
+      description: |
+        Unknown e-mail, wrong password, inactive and deleted users answer the same 401 (spec S4). 5 failed attempts per
+        minute per e-mail and IP, 20 per IP; then 429 even with the right password.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Login'
+      responses:
+        '200':
+          description: Signed in; the session cookie is renewed.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/X-Request-Id'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignedIn'
+        '401':
+          description: Invalid credentials.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/X-Request-Id'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/auth/logout:
+    post:
+      tags: [identity]
+      operationId: logout
+      summary: Sign out
+      security:
+        - session: []
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+      responses:
+        '204':
+          description: Signed out; the session is invalidated.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/X-Request-Id'
+        '401':
+          description: Not signed in.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/X-Request-Id'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/auth/confirm-password:
+    post:
+      tags: [identity]
+      operationId: confirmPassword
+      summary: Confirm the password before a sensitive action
+      description: Valid for 15 minutes (F-004). 5 attempts per minute.
+      security:
+        - session: []
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmPassword'
+      responses:
+        '204':
+          description: Password confirmed.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/X-Request-Id'
+        '401':
+          description: Not signed in.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/X-Request-Id'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/auth/forgot-password:
+    post:
+      tags: [identity]
+      operationId: forgotPassword
+      summary: Request a password reset e-mail
+      description: Always 202 with the same body, whether or not the e-mail has an account (spec S7).
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ForgotPassword'
+      responses:
+        '202':
+          description: Accepted.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/X-Request-Id'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Accepted'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+  /api/v1/auth/reset-password:
+    post:
+      tags: [identity]
+      operationId: resetPassword
+      summary: Set a new password with a reset token
+      description: Ends every session of the user and does not sign in. 10 submissions per minute per IP.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResetPassword'
+      responses:
+        '204':
+          description: Password changed.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/X-Request-Id'
+        '422':
+          description: Invalid reset link (`urn:lumret:problem:reset-token-invalid`) or a password that breaks the policy (validation problem).
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/X-Request-Id'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
 components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: lumret-session
+      description: >-
+        Staff session cookie: HttpOnly, SameSite=Lax, host-only, Secure outside local development; a new session id on
+        sign-in and sign-out. Writes also need the `X-XSRF-TOKEN` header from the `XSRF-TOKEN` cookie. A session ends
+        after 30 minutes without a request and 12 hours after sign-in; requests that need it then answer 401.
   parameters:
     RequestId:
       name: X-Request-Id
@@ -318,6 +504,91 @@ components:
       properties:
         account_created:
           type: boolean
+    User:
+      type: object
+      additionalProperties: false
+      required: [id, email, name, locale, is_platform_admin]
+      properties:
+        id:
+          type: string
+          pattern: '^[A-Za-z0-9_-]{22}$'
+        email:
+          type: string
+          format: email
+        name:
+          type: string
+        locale:
+          $ref: '#/components/schemas/Locale'
+        is_platform_admin:
+          type: boolean
+    SessionState:
+      type: object
+      additionalProperties: false
+      required: [authenticated]
+      properties:
+        authenticated:
+          type: boolean
+        user:
+          $ref: '#/components/schemas/User'
+    Login:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          maxLength: 254
+        password:
+          type: string
+          format: password
+          maxLength: 1024
+    SignedIn:
+      type: object
+      additionalProperties: false
+      required: [user]
+      properties:
+        user:
+          $ref: '#/components/schemas/User'
+    ConfirmPassword:
+      type: object
+      additionalProperties: false
+      required: [password]
+      properties:
+        password:
+          type: string
+          format: password
+          maxLength: 1024
+    ForgotPassword:
+      type: object
+      additionalProperties: false
+      required: [email]
+      properties:
+        email:
+          type: string
+          maxLength: 254
+    Accepted:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [accepted]
+    ResetPassword:
+      type: object
+      additionalProperties: false
+      required: [token, email, password]
+      properties:
+        token:
+          type: string
+          maxLength: 200
+        email:
+          type: string
+          maxLength: 254
+        password:
+          type: string
+          format: password
+          maxLength: 1024
     ReadinessProblem:
       allOf:
         - $ref: '#/components/schemas/Problem'

@@ -40,12 +40,12 @@ intended behaviour, not the defect; *External app* means its requirements still 
 
 | Status | ID | Feature | Reference status | Decision |
 |---|---|---|---|---|
-| [ ] | F-001 | Login (email + password, session, throttle 5/min) | Implemented | Keep |
-| [ ] | F-002 | Logout | Implemented | Keep (POST only) |
-| [ ] | F-003 | Forgot / reset password, custom templated e-mail | Defective in reference | Keep+Fix |
-| [ ] | F-004 | Confirm password | Implemented | Keep |
+| [x] | F-001 | Login (email + password, session, throttle 5/min) | Implemented | Keep · 2026-12-04 03-T4: session sign-in, uniform failures, 5/min per e-mail+IP and 20/min per IP |
+| [x] | F-002 | Logout | Implemented | Keep (POST only) · 2026-12-04 03-T4: POST-only logout, session invalidated |
+| [~] | F-003 | Forgot / reset password, custom templated e-mail | Defective in reference | Keep+Fix · 2026-12-04 03-T4: reset with platform default e-mail in 6 languages; tenant-customised templates Phase 07 |
+| [~] | F-004 | Confirm password | Implemented | Keep · 2026-12-04 03-T4: confirm-password API (15 min); its dialog arrives with the first sensitive action (03-T6) |
 | [~] | F-005 | Self-registration | Broken in reference | Rebuild — fresh sign-up / tenant registration is a new LUMRET requirement · 2026-12-02: invitation-based registration done in 03-T3 (sign-in after acceptance in 03-T4); self-service tenant sign-up stays a flag (DEC-005) |
-| [ ] | F-006 | Session-wide "inactive user" logout on next request | Implemented | Keep |
+| [x] | F-006 | Session-wide "inactive user" logout on next request | Implemented | Keep · 2026-12-04 03-T4: status + auth_version checked on every request · 2026-12-05 03-T5: idle 30 min / absolute 12 h, hardened cookie |
 | [ ] | F-007 | Locale selection per user and session (default Czech) | Implemented | Keep |
 
 ## Phase 04 — Tenancy & authorization

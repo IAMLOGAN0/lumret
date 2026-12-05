@@ -5,20 +5,14 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { ErrorState, LoadingState } from '../../design-system/primitives/States';
-import { LOCALES, type Locale, type MessageKey } from '../../i18n';
+import { LOCALES, type Locale } from '../../i18n';
 import { useT } from '../../i18n/useT';
 import { acceptInvitation, fetchInvitation, type AcceptResult, type Invitation } from './invitations';
+import { PASSWORD_MESSAGES } from './passwordMessages';
 
 /** Language names in their own language, so a person always finds theirs. */
 const LOCALE_NAMES: Record<Locale, string> = { cs: 'Čeština', sk: 'Slovenčina', de: 'Deutsch', hu: 'Magyar', pl: 'Polski', en: 'English' };
 
-/** Server rule codes (spec S2) → messages. Unknown codes fall back to a generic message. */
-const PASSWORD_MESSAGES: Record<string, MessageKey> = {
-  'password.too_short': 'identity.password.tooShort',
-  'password.too_long': 'identity.password.tooLong',
-  'password.contains_email': 'identity.password.containsEmail',
-  'password.too_common': 'identity.password.tooCommon',
-};
 
 const newAccountSchema = z.object({
   name: z.string().trim().min(1).max(200),
