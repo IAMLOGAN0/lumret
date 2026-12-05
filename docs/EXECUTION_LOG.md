@@ -316,3 +316,7 @@ decisions · open issues. Never edit past entries; correct them with a new entry
 - `dev.sh check` #1 Pint 1 style issue (config/session.php blank lines) → pint; #2 exit 0: Pest 225 passed (935 assertions), Vitest 83 passed, bundle 163.8 kB gzip (budget 250), runtime 11 passed.
 - Live stack: first `up --build` failed on `npm ci` ECONNRESET (registry network) → retried, OK. Through nginx (local, HTTP): `lumret-session` `Max-Age=1800; path=/; httponly; samesite=lax`, no Domain, no Secure (local); `XSRF-TOKEN` not HttpOnly. Sign-in 200 with a throwaway synthetic user, Redis session key TTL 1800, logout 204, user deleted.
 - **03-T5 → `[x]`.**
+- GitHub `ci` on `phase/03-identity` @ `6aa2404` (run 47509627853) → success, all 8 jobs.
+
+## 2026-12-05 · Claude Code session 4 · Second partial merge of Phase 03 into main (DEC-021)
+- Owner: *"merge all to main"*. Same exception as DEC-021 (note added there): `phase/03-identity` with 03-T1…T5 merged `--no-ff` into `main`, no tag; Phase 03 stays `[~]`.
