@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { xsrfToken } from '../../api/client';
+import { api, xsrfToken } from '../../api/client';
 import { jsonResponse, renderApp, TEST_USER } from '../../test/renderApp';
 
 type Handler = (request: Request, body: unknown) => Response;
@@ -100,6 +100,35 @@ describe('sign-in', () => {
 
     expect(await screen.findByRole('heading', { name: 'Sign in to LUMRET' })).toBeInTheDocument();
     expect(calls.some((c) => c.method === 'POST' && c.path === '/api/v1/auth/logout')).toBe(true);
+  });
+});
+
+describe('a session that ended on the server', () => {
+  it('sends the person to the sign-in page on the next 401', async () => {
+    stubApi({
+      'GET /api/v1/auth/session': anonymous,
+      'POST /api/v1/auth/confirm-password': () => problem(401, 'urn:lumret:problem:unauthenticated'),
+    });
+    await renderApp('en', '/');
+    expect(await screen.findByRole('heading', { name: 'Overview' })).toBeInTheDocument();
+
+    await api.POST('/api/v1/auth/confirm-password', { body: { password: 'x' } });
+
+    expect(await screen.findByRole('heading', { name: 'Sign in to LUMRET' })).toBeInTheDocument();
+    expect(screen.queryByText('Ann Example')).not.toBeInTheDocument();
+  });
+
+  it('does not treat a wrong password at sign-in as an ended session', async () => {
+    stubApi({
+      'GET /api/v1/auth/session': anonymous,
+      'POST /api/v1/auth/login': () => problem(401, 'urn:lumret:problem:invalid-credentials'),
+    });
+    await renderApp('en', '/');
+    expect(await screen.findByRole('heading', { name: 'Overview' })).toBeInTheDocument();
+
+    await api.POST('/api/v1/auth/login', { body: { email: 'ann@example.test', password: 'x' } });
+
+    expect(screen.getByRole('heading', { name: 'Overview' })).toBeInTheDocument();
   });
 });
 

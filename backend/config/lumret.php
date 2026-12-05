@@ -14,4 +14,12 @@ return [
         'base_url' => '/runtime/',
     ],
 
+    /*
+    | Staff sessions (PHASE-03 spec S5). Idle timeout = session.lifetime (30 min); a session also ends this many
+    | minutes after sign-in, however active it is.
+    */
+    'sessions' => [
+        'absolute_minutes' => 720,
+    ],
+
 ];
