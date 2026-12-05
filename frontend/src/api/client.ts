@@ -32,3 +32,30 @@ api.use({
     return request;
   },
 });
+
+// Requests whose 401 answers a credential check (wrong password, invitation sign-in), not an ended session.
+const CREDENTIAL_CHECKS = [/^\/api\/v1\/auth\/login$/, /^\/api\/v1\/invitations\//];
+const sessionEndedListeners = new Set<() => void>();
+
+/**
+ * Called when the server answers 401 to a request that needed a session: it ended server-side (idle 30 min,
+ * absolute 12 h, password reset, deactivation — spec S5). Returns the unsubscribe function.
+ */
+export function onSessionEnded(listener: () => void): () => void {
+  sessionEndedListeners.add(listener);
+  return () => {
+    sessionEndedListeners.delete(listener);
+  };
+}
+
+api.use({
+  onResponse({ request, response }) {
+    const path = new URL(request.url).pathname;
+    if (response.status === 401 && !CREDENTIAL_CHECKS.some((pattern) => pattern.test(path))) {
+      sessionEndedListeners.forEach((listener) => {
+        listener();
+      });
+    }
+    return response;
+  },
+});

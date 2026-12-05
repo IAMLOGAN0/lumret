@@ -13,7 +13,8 @@ use LogicException;
 
 /**
  * Starts and ends staff sessions (spec S4, S5): new session id on sign-in and sign-out, and the user's auth_version
- * stored in the session so a password reset or deactivation ends it on the next request.
+ * stored in the session so a password reset or deactivation ends it on the next request. Sign-in time and last
+ * activity are stored for the idle and absolute limits (EnsureSessionIsValid).
  */
 final readonly class SessionAuthenticator
 {
@@ -21,13 +22,22 @@ final readonly class SessionAuthenticator
 
     public const string PASSWORD_CONFIRMED_AT = 'identity.password_confirmed_at';
 
+    public const string SIGNED_IN_AT = 'identity.signed_in_at';
+
+    public const string LAST_ACTIVITY_AT = 'identity.last_activity_at';
+
     public function __construct(private AuthFactory $auth) {}
 
     public function signIn(Request $request, Account $account): void
     {
         $this->guard()->login(new IdentityUser($account));
         $request->session()->regenerate(true);
-        $request->session()->put(self::AUTH_VERSION, $account->authVersion);
+        $now = now()->getTimestamp();
+        $request->session()->put([
+            self::AUTH_VERSION => $account->authVersion,
+            self::SIGNED_IN_AT => $now,
+            self::LAST_ACTIVITY_AT => $now,
+        ]);
     }
 
     public function signOut(Request $request): void

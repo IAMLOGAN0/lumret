@@ -330,7 +330,10 @@ components:
       type: apiKey
       in: cookie
       name: lumret-session
-      description: Staff session cookie (HttpOnly); writes also need the `X-XSRF-TOKEN` header from the `XSRF-TOKEN` cookie.
+      description: >-
+        Staff session cookie: HttpOnly, SameSite=Lax, host-only, Secure outside local development; a new session id on
+        sign-in and sign-out. Writes also need the `X-XSRF-TOKEN` header from the `XSRF-TOKEN` cookie. A session ends
+        after 30 minutes without a request and 12 hours after sign-in; requests that need it then answer 401.
   parameters:
     RequestId:
       name: X-Request-Id
